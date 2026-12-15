@@ -18,6 +18,9 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![A Batalha dos 28 GB](docs/screenshot-marco5-batalha.png)
 ![Arena digital](docs/screenshot-marco6-arena.png)
 ![Fase 1: Craude e Xerex](docs/screenshot-marco6-luta.png)
+![Fase 2: Gringo, chefe final](docs/screenshot-marco7-gringo.png)
+![Núcleo de tokens exposto](docs/screenshot-marco7-nucleo.png)
+![28 GB recuperados](docs/screenshot-marco7-28gb.png)
 
 ## Rodar localmente
 
@@ -48,9 +51,15 @@ npm run preview  # serve o build
 | `J` | ataque (3 golpes seguidos; no ar, chute) |
 | `K` | Modo Insano (gasta metade da energia) |
 | `L` | esquiva (atravessa golpes) |
+| `G` | Combo Grok (com a energia cheia) |
 | `Esc` | pausa |
 
-Atalhos de teste: `/?arena` abre direto a luta; `/?arena=treino` abre a arena sem inimigos.
+O Grok luta junto como suporte: segue o Elgato, dispara pulsos, marca inimigos com a
+**Análise de Fraqueza** (mira verde: +60% de dano e quebra o escudo do Craude) e
+interrompe golpes fortes na preparação.
+
+Atalhos de teste: `/?arena` abre direto a luta; `/?arena=treino` abre a arena sem inimigos;
+`/?arena=gringo` vai direto à fase 2 (Gringo).
 
 ## Estrutura
 
@@ -80,7 +89,8 @@ src/
 ├── combat/CombatInput.ts · HitboxSystem.ts · Effects.ts · Projectile.ts
 ├── combat/CombatHUD.ts           # vida, energia, dano, falas, anúncios, pausa
 ├── combat/phases/DuoBossPhase.ts # fase 1: Craude e Xerex
-├── characters/                   # Elgato (jogador), Craude, Xerex
+├── combat/phases/GringoBossPhase.ts # fase 2: Gringo, núcleo exposto e 28 GB
+├── characters/                   # Elgato (jogador), Grok (aliado), Craude, Xerex, Gringo + núcleo
 ├── story/DialogueRunner.ts       # executa o roteiro ("digitando…", escolhas)
 ├── story/Chat.ts · Evidence.ts · Characters.ts
 ├── world/Rgb.ts                  # RGB sincronizado (ciano → rosa)
@@ -100,4 +110,5 @@ src/
 - [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Xerex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
 - [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Xerex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
 - [x] **Marco 6 — Arena e combate**: arena digital com câmera lateral, Elgato (andar, pulo duplo, plataformas, 3 golpes, Modo Insano, esquiva), vida/energia/dano, Craude (mensagens falsas, Escudo de Mentiras com cópia) e Xerex (garra, Investida Glitch, teleporte), pausa, derrota com "tentar de novo".
-- [ ] Marco 7 — Clímax (Grok aliado, golpe G, Gringo chefe final, núcleo e 28 GB) · 8 — Finais · 9 — Entrega.
+- [x] **Marco 7 — Clímax**: Grok aliado (pulsos, Análise de Fraqueza, interrupção), Combo Grok (G), fase 2 com o Gringo (soco, Chuva de Tokens, onda de choque, MODO LIVE, armadura), núcleo exposto que precisa ser destruído e "28 GB RECUPERADOS"; tentar de novo recomeça só a fase atual.
+- [ ] Marco 8 — Finais · 9 — Entrega.

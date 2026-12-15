@@ -202,6 +202,14 @@ export class Craude extends Enemy {
     this.onDecoy?.(Math.max(-9.5, Math.min(9.5, p.x + side * 3.5)));
   }
 
+  /** A Análise de Fraqueza do Grok quebra o Escudo de Mentiras. */
+  protected onMarked(): void {
+    if (this.shielded) {
+      this.shieldTime = 0;
+      this.dropShield();
+    }
+  }
+
   private dropShield(): void {
     this.damageScale = 1;
     this.shield.setEnabled(false);

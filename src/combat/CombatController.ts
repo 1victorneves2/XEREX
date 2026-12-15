@@ -7,7 +7,8 @@ import type { Fighter, Team } from './Fighter';
 import { overlap, type Box } from './HitboxSystem';
 import type { Projectile } from './Projectile';
 import type { CombatWorld } from './types';
-import { Elgato, SPECIAL_COST } from '../characters/Elgato';
+import { Elgato, SPECIAL_COST, COMBO_COST } from '../characters/Elgato';
+import { GrokAlly } from '../characters/Grok';
 import { CombatSfx } from '../ui/Sfx';
 
 /** Uma fase da batalha (inimigos, introdução e regras próprias). */
@@ -20,14 +21,17 @@ export interface Phase {
   update(dt: number, world: CombatController): void;
   /** Recoloca tudo para tentar de novo. */
   reset(world: CombatController): void;
-  /** Texto e botões da vitória. */
+  /** Texto e botões da vitória (ou world.advance() para a próxima fase). */
   onVictory(world: CombatController): void;
+  /** Condição de vitória própria (padrão: todos os inimigos caídos). */
+  isComplete?(world: CombatController): boolean;
 }
 
 export interface CombatOptions {
   /** Sem inimigos: só a arena e o Elgato (etapa 1 do combate). */
   sandbox?: boolean;
-  phase?: Phase;
+  /** Fases em sequência (Fase 1, Fase 2...). */
+  phases?: Phase[];
   /** Jogar desde o início da campanha. */
   onRestartCampaign: () => void;
 }
@@ -54,10 +58,15 @@ export class CombatController implements CombatWorld {
   private endTimer = -1;
   private opts: CombatOptions;
   private phase: Phase | null;
+  private phases: Phase[];
+  private phaseIndex = 0;
+  /** Aliado de suporte (só fora do treino). */
+  readonly grok: GrokAlly | null = null;
 
   constructor(engine: Engine, uiRoot: HTMLElement, opts: CombatOptions) {
     this.opts = opts;
-    this.phase = opts.phase ?? null;
+    this.phases = opts.phases ?? [];
+    this.phase = this.phases[0] ?? null;
     this.arena = new ArenaScene(engine);
     this.hud = new CombatHUD(uiRoot);
     this.hud.attach(this.arena.scene, this.arena.camera);
@@ -65,6 +74,11 @@ export class CombatController implements CombatWorld {
     this.player = new Elgato(this.arena.scene, this.input);
     this.player.place(-7);
     this.addFighter(this.player);
+    if (this.phase) {
+      this.grok = new GrokAlly(this.arena.scene);
+      this.grok.place(-9.5);
+      this.addFighter(this.grok);
+    }
     this.hud.setHero(this.heroStatus());
 
     this.arena.scene.onBeforeRenderObservable.add(() => this.tick(Math.min(0.05, engine.getDeltaTime() / 1000)));
@@ -92,7 +106,7 @@ export class CombatController implements CombatWorld {
   // ---------- CombatWorld ----------
 
   opponentsOf(f: Fighter): Fighter[] {
-    return this.fighters.filter((o) => o.team !== f.team && o.alive);
+    return this.fighters.filter((o) => o.team !== f.team && o.alive && o.targetable);
   }
 
   addFighter(f: Fighter): void {
@@ -129,6 +143,64 @@ export class CombatController implements CombatWorld {
     this.enemyTurn = seconds;
   }
 
+  comboWithAlly(): boolean {
+    const g = this.grok;
+    if (!g || this.frozen) return false;
+    const target = this.opponentsOf(this.player)
+      .filter((e) => e.essential)
+      .sort((a, b) => Math.abs(a.x - this.player.x) - Math.abs(b.x - this.player.x))[0];
+    if (!target) return false;
+    this.player.facing = target.x >= this.player.x ? 1 : -1;
+    g.combo(target, this);
+    this.hitStop(0.12);
+    this.arena.shake(0.35, 0.4);
+    return true;
+  }
+
+  /** Pausa a luta para uma cena curta dentro da fase (sem fim de luta). */
+  setCutscene(on: boolean): void {
+    this.frozen = on;
+    if (on) this.input.clear();
+  }
+
+  get currentPhase(): number {
+    return this.phaseIndex;
+  }
+
+  /** Vai para a próxima fase sem sair da arena. */
+  async advance(): Promise<void> {
+    const next = this.phases[this.phaseIndex + 1];
+    if (!next) return;
+    this.hud.hideOverlay();
+    this.frozen = true;
+    for (const e of this.phase?.enemies ?? []) if (this.fighters.includes(e)) this.removeFighter(e);
+    this.projectiles.forEach((p) => p.dispose());
+    this.projectiles = [];
+    this.phaseIndex++;
+    this.phase = next;
+    // Fôlego entre as fases
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
+    this.player.energy = Math.max(this.player.energy, 50);
+    this.ended = false;
+    this.endTimer = -1;
+    this.time = 0;
+    this.enemyTurn = 1;
+    this.hud.setPhase(next.title);
+    this.hud.setEnemies([]);
+    await next.start(this);
+    this.hud.setEnemies(next.enemies);
+    this.hud.announce('LUTE!', 'fight');
+    CombatSfx.bell();
+    this.input.clear();
+    this.frozen = false;
+  }
+
+  /** Começa direto numa fase (atalho de teste ?arena=gringo). */
+  skipTo(index: number): void {
+    this.phaseIndex = Math.max(0, Math.min(this.phases.length - 1, index));
+    this.phase = this.phases[this.phaseIndex] ?? null;
+  }
+
   hitStop(seconds: number): void {
     this.stopTime = Math.max(this.stopTime, seconds);
   }
@@ -144,6 +216,7 @@ export class CombatController implements CombatWorld {
       specialCost: SPECIAL_COST,
       specialReady: p.energyReady,
       dodgeCooldown: p.dodgeCooldown,
+      comboReady: this.grok ? p.energy >= COMBO_COST : null,
     };
   }
 
@@ -170,7 +243,7 @@ export class CombatController implements CombatWorld {
       p.update(dt);
       if (p.dead) continue;
       for (const f of this.fighters) {
-        if (f.team === p.team || !f.alive) continue;
+        if (f.team === p.team || !f.alive || !f.targetable) continue;
         if (overlap(p.box, f.hurtbox)) {
           const landed = f.takeHit({ damage: p.damage, knockX: p.knockX * Math.sign(p.vx || 1), knockY: 2, stun: 0.3 }, this);
           if (landed || f.state === 'dodge') {
@@ -205,7 +278,7 @@ export class CombatController implements CombatWorld {
     if (!this.player.alive) {
       this.hud.announce('K.O.', 'ko');
       this.endTimer = 1.4;
-    } else if (this.phase && this.phase.enemies.every((e) => !e.alive)) {
+    } else if (this.phase && (this.phase.isComplete ? this.phase.isComplete(this) : this.phase.enemies.every((e) => !e.alive))) {
       this.hud.announce('K.O.', 'ko');
       this.endTimer = 1.6;
     }
@@ -231,7 +304,9 @@ export class CombatController implements CombatWorld {
     this.projectiles = [];
     this.player.reset(-7);
     this.player.energy = 0;
+    this.grok?.reset(-9.5);
     this.phase?.reset(this);
+    this.hud.setEnemies(this.phase?.enemies ?? []);
     this.ended = false;
     this.endTimer = -1;
     this.paused = false;

@@ -46,6 +46,7 @@ export class CombatTransition {
             <li><kbd>J</kbd> ataque</li>
             <li><kbd>K</kbd> Modo Insano</li>
             <li><kbd>L</kbd> esquiva</li>
+            ${training ? '' : '<li><kbd>G</kbd> combo com o Grok</li>'}
             <li><kbd>Esc</kbd> pausa</li>
           </ul>
           <button type="button" class="ct-replay ct-fight">LUTAR! <small>Enter</small></button>

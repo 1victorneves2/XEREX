@@ -103,7 +103,33 @@ export class Effects {
     Sfx.ko();
   }
 
+  private beams: { mesh: Mesh; life: number }[] = [];
+
+  /** Feixe reto entre dois pontos (Análise de Fraqueza, combo). */
+  beam(x1: number, y1: number, x2: number, y2: number, c: Color3, life = 0.35, width = 0.08): void {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const m = MeshBuilder.CreateBox('beam', { width: len, height: width, depth: width }, this.scene);
+    m.material = this.mat(c);
+    m.position.set((x1 + x2) / 2, (y1 + y2) / 2, -0.3);
+    m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
+    m.isPickable = false;
+    this.beams.push({ mesh: m, life });
+    for (let i = 0; i < 6; i++) {
+      const k = Math.random();
+      this.spawn(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, -0.3, c, 0, 1, 0, 0.3, 0.07, 0);
+    }
+  }
+
   update(dt: number): void {
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const b = this.beams[i];
+      b.life -= dt;
+      b.mesh.scaling.y = b.mesh.scaling.z = Math.max(0.05, b.life * 4);
+      if (b.life <= 0) {
+        b.mesh.dispose();
+        this.beams.splice(i, 1);
+      }
+    }
     for (let i = this.active.length - 1; i >= 0; i--) {
       const p = this.active[i];
       p.life -= dt;

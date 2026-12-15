@@ -21,6 +21,8 @@ export interface CombatWorld {
   /** Os inimigos se revezam: só um começa um ataque por vez. */
   enemyMayAct(): boolean;
   takeEnemyTurn(seconds: number): void;
+  /** Golpe combinado com o Grok (tecla G). Retorna false se o Grok não está na luta. */
+  comboWithAlly(): boolean;
   /** Congela a luta por um instante (impacto). */
   hitStop(seconds: number): void;
 }

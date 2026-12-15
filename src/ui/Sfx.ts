@@ -109,6 +109,18 @@ export const CombatSfx = {
   },
   shield: () => tone(660, 0.35, 'triangle', 0.05, 990),
   shoot: () => tone(740, 0.12, 'triangle', 0.04, 520),
+  zap: () => {
+    tone(1200, 0.25, 'sawtooth', 0.04, 300);
+    noise(0.12, 0.05);
+  },
+  slam: () => {
+    tone(60, 0.6, 'sine', 0.14, 30);
+    noise(0.4, 0.16);
+  },
+  coin: () => tone(1500, 0.08, 'square', 0.025, 2200),
+  victory: () => {
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.35, 'triangle', 0.07), i * 140));
+  },
   glitch: () => {
     noise(0.3, 0.1);
     tone(70, 0.3, 'square', 0.05, 220);
