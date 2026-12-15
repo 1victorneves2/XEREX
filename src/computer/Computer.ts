@@ -2,12 +2,21 @@ import type { Scene } from '@babylonjs/core/scene';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { RgbController } from '../world/Rgb';
+import { box, emissiveMat, makeMat } from '../world/build';
+import { Keyboard } from './hardware/Keyboard';
+import { buildMouse, buildMousepad } from './hardware/Mouse';
+import { Tower } from './hardware/Tower';
+
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { PALETTE } from '../engine/Scene';
+
+/** Posição x do monitor em relação ao centro da mesa (deixa espaço ao gabinete). */
+const MONITOR_X = -0.12;
 
 /**
  * Computador físico sobre a mesa: monitor, gabinete, teclado e mouse.
@@ -27,34 +36,58 @@ export class Computer {
   private t = 0;
   private glitchUntil = 0;
 
-  constructor(scene: Scene, deskPosition: Vector3, deskHeight = 0.76) {
+  constructor(scene: Scene, rgb: RgbController, deskPosition: Vector3, deskHeight = 0.76) {
     this.root = new TransformNode('computer', scene);
     this.root.position.set(deskPosition.x, deskHeight, deskPosition.z);
 
-    const mat = (name: string, c: Color3, emissive?: Color3) => {
-      const m = new StandardMaterial(`pc_${name}`, scene);
-      m.diffuseColor = c;
-      m.specularColor = new Color3(0.15, 0.15, 0.15);
-      if (emissive) m.emissiveColor = emissive;
-      m.maxSimultaneousLights = 6;
-      return m;
-    };
-    const plastic = mat('plastic', new Color3(0.06, 0.065, 0.08));
-    const led = mat('led', Color3.Black(), PALETTE.cyan);
+    const plastic = makeMat(scene, 'mon_plastic', new Color3(0.045, 0.05, 0.06), { specular: 0.3, specularPower: 48 });
+    const matte = makeMat(scene, 'mon_matte', new Color3(0.03, 0.033, 0.04), { specular: 0.08 });
 
-    const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
-      const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
-      b.position.set(x, y, z);
-      b.material = m;
-      b.parent = this.root;
-      return b;
-    };
-
-    // Monitor (virado para -z, em direção ao quarto)
-    const mz = 0.12;
-    const stand = box('pc_stand', 0.06, 0.2, 0.06, 0, 0.1, mz + 0.05, plastic);
-    const foot = box('pc_foot', 0.28, 0.02, 0.2, 0, 0.01, mz + 0.05, plastic);
-    const bezel = box('pc_bezel', 0.82, 0.5, 0.04, 0, 0.43, mz, plastic);
+    // ---------- Monitor (virado para -z, em direção ao quarto) ----------
+    const mon = new TransformNode('monitor', scene);
+    mon.parent = this.root;
+    mon.position.set(MONITOR_X, 0, 0.12);
+    const sw = 0.76, sh = 0.43, sy = 0.43;
+    const housing = box(scene, 'mon_housing', [sw + 0.016, sh + 0.016, 0.022], [0, sy, 0.011], plastic, mon);
+    const chin = box(scene, 'mon_chin', [sw + 0.016, 0.018, 0.024], [0, sy - sh / 2 - 0.016, 0.012], plastic, mon);
+    box(scene, 'mon_back', [0.36, 0.24, 0.045], [0, sy - 0.02, 0.04], matte, mon);
+    // Braço e pé em "V"
+    const arm = box(scene, 'mon_arm', [0.055, 0.3, 0.022], [0, 0.17, 0.075], plastic, mon);
+    arm.rotation.x = 0.12;
+    const footL = box(scene, 'mon_foot_l', [0.04, 0.012, 0.24], [-0.06, 0.006, 0.0], plastic, mon);
+    footL.rotation.y = -0.55;
+    const footR = box(scene, 'mon_foot_r', [0.04, 0.012, 0.24], [0.06, 0.006, 0.0], plastic, mon);
+    footR.rotation.y = 0.55;
+    // LED de energia
+    const powerLed = emissiveMat(scene, 'mon_power_led', PALETTE.cyan.scale(0.8));
+    box(scene, 'mon_power', [0.008, 0.003, 0.002], [sw / 2 - 0.03, sy - sh / 2 - 0.016, -0.001], powerLed, mon);
+    // Bias light RGB atrás do monitor (cria um halo na parede)
+    const bias = emissiveMat(scene, 'mon_bias');
+    rgb.add(bias, 0.15, 1.5);
+    box(scene, 'mon_bias_top', [sw - 0.06, 0.006, 0.006], [0, sy + sh / 2 - 0.02, 0.026], bias, mon);
+    box(scene, 'mon_bias_l', [0.006, sh - 0.06, 0.006], [-sw / 2 + 0.03, sy, 0.026], bias, mon);
+    box(scene, 'mon_bias_r', [0.006, sh - 0.06, 0.006], [sw / 2 - 0.03, sy, 0.026], bias, mon);
+    // Post-it na borda
+    const note = new DynamicTexture('mon_note_tex', { width: 128, height: 128 }, scene, true);
+    {
+      const c = note.getContext() as CanvasRenderingContext2D;
+      c.fillStyle = '#f5e27a';
+      c.fillRect(0, 0, 128, 128);
+      c.fillStyle = '#3a3320';
+      c.font = 'bold 20px sans-serif';
+      c.fillText('NÃO', 12, 40);
+      c.fillText('esquecer:', 12, 64);
+      c.fillText('backup!!', 12, 92);
+      note.update();
+    }
+    const noteMat = makeMat(scene, 'mon_note', new Color3(1, 1, 1), { specular: 0 });
+    noteMat.diffuseTexture = note;
+    noteMat.emissiveColor = new Color3(0.12, 0.12, 0.1);
+    const noteMesh = MeshBuilder.CreatePlane('mon_note', { size: 0.055 }, scene);
+    noteMesh.material = noteMat;
+    noteMesh.parent = mon;
+    noteMesh.position.set(-sw / 2 - 0.004, sy - sh / 2 + 0.05, -0.003);
+    noteMesh.rotation.z = 0.08;
 
     // Tela
     this.screenTexture = new DynamicTexture('pc_screen_tex', { width: 1024, height: 576 }, scene, true);
@@ -63,28 +96,24 @@ export class Computer {
     screenMat.specularColor = Color3.Black();
     screenMat.emissiveTexture = this.screenTexture;
     screenMat.disableLighting = true;
-    const screen = MeshBuilder.CreatePlane('pc_screen', { width: 0.76, height: 0.43 }, scene);
+    const screen = MeshBuilder.CreatePlane('pc_screen', { width: sw, height: sh }, scene);
     screen.material = screenMat;
-    screen.parent = this.root;
-    screen.position.set(0, 0.43, mz - 0.021);
+    screen.parent = mon;
+    screen.position.set(0, sy, -0.0015);
     this.drawIdleScreen();
-    this.screenCenter = this.root.position.add(screen.position);
+    this.screenCenter = this.root.position.add(mon.position).add(screen.position);
     this.viewPoint = this.screenCenter.add(new Vector3(0, 0.02, -0.62));
 
-    // Gabinete ao lado do monitor, com LEDs
-    const tower = box('pc_tower', 0.2, 0.45, 0.42, 0.62, 0.225, 0.05, plastic);
-    box('pc_tower_led', 0.005, 0.35, 0.01, 0.51, 0.24, -0.16, led);
-    box('pc_power_led', 0.02, 0.02, 0.005, 0.62, 0.4, -0.163, led);
+    // ---------- Periféricos e gabinete ----------
+    const keyboard = new Keyboard(scene, this.root, rgb, [MONITOR_X - 0.02, 0, -0.2]);
+    buildMousepad(scene, this.root, rgb, [-0.04, 0, -0.2], [0.82, 0.28]);
+    const mouse = buildMouse(scene, this.root, rgb, [0.24, 0.003, -0.2]);
+    const tower = new Tower(scene, this.root, rgb, [0.645, 0, 0.07]);
 
-    // Teclado e mouse
-    const keyboard = box('pc_keyboard', 0.45, 0.02, 0.15, -0.05, 0.01, -0.2, plastic);
-    box('pc_keys_glow', 0.42, 0.004, 0.12, -0.05, 0.022, -0.2, mat('keys', Color3.Black(), PALETTE.cyan.scale(0.25)));
-    const mouse = box('pc_mouse', 0.06, 0.025, 0.1, 0.3, 0.012, -0.2, plastic);
-
-    this.interactMeshes.push(screen, bezel, stand, foot, keyboard, mouse, tower);
+    this.interactMeshes.push(screen, housing, chin, arm, keyboard.body, mouse, ...tower.shellMeshes);
 
     // Luz ciano emitida pela tela
-    this.screenLight = new PointLight('pc_screen_light', this.root.position.add(screen.position).addInPlaceFromFloats(0, 0, -0.35), scene);
+    this.screenLight = new PointLight('pc_screen_light', this.screenCenter.add(new Vector3(0, 0, -0.35)), scene);
     this.screenLight.diffuse = PALETTE.cyan;
     this.screenLight.specular = PALETTE.cyan.scale(0.3);
     this.screenLight.intensity = 1.3;

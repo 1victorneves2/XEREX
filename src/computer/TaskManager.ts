@@ -39,6 +39,7 @@ export class TaskManager {
   private summary!: HTMLDivElement;
   private details!: HTMLDivElement;
   private killBtn!: HTMLButtonElement;
+  private rows = new Map<string, HTMLTableRowElement>();
 
   private processes: Process[] = [
     { id: 'system', name: 'Snowdrop OS', pid: 4, cpu: 1, memMB: 412, description: 'Núcleo do sistema', publisher: 'Snowdrop' },
@@ -112,18 +113,28 @@ export class TaskManager {
       <div class="tm-summary-row"><span>Memória</span><span><b>${usedGB.toFixed(1)} GB</b> / ${TOTAL_MEMORY_GB} GB (${pct.toFixed(0)}%)</span></div>
       <div class="tm-bar"><div style="width:${pct}%"></div></div>`;
 
-    const rows = [...this.processes].sort((a, b) => b.memMB - a.memMB);
-    this.tbody.replaceChildren(
-      ...rows.map((p) => {
+    // As linhas são criadas uma vez e só têm os valores atualizados:
+    // recriá-las a cada segundo faria cliques "sumirem" no meio da atualização.
+    if (this.rows.size === 0) {
+      for (const p of [...this.processes].sort((a, b) => b.memMB - a.memMB)) {
         const tr = document.createElement('tr');
         tr.dataset.id = p.id;
         if (p.suspicious) tr.classList.add('suspicious');
-        if (this.selected?.id === p.id) tr.classList.add('selected');
-        tr.innerHTML = `<td>${p.name}</td><td>${p.pid}</td><td>${p.cpu}%</td><td>${formatMem(p.memMB)}</td>`;
+        tr.innerHTML = '<td></td><td></td><td></td><td></td>';
         tr.addEventListener('click', () => this.select(p));
-        return tr;
-      }),
-    );
+        this.tbody.appendChild(tr);
+        this.rows.set(p.id, tr);
+      }
+    }
+    for (const p of this.processes) {
+      const tr = this.rows.get(p.id)!;
+      tr.classList.toggle('selected', this.selected?.id === p.id);
+      const cells = tr.children;
+      cells[0].textContent = p.name;
+      cells[1].textContent = String(p.pid);
+      cells[2].textContent = `${p.cpu}%`;
+      cells[3].textContent = formatMem(p.memMB);
+    }
 
     if (this.selected) {
       const p = this.selected;

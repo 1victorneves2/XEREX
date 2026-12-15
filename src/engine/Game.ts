@@ -9,6 +9,8 @@ import { InteractionSystem } from '../interaction/Interactables';
 import { HUD } from '../ui/HUD';
 import { ComputerUI } from '../ui/ComputerUI';
 import { StoryState } from '../story/StoryState';
+import { RgbController } from '../world/Rgb';
+import { buildDecor } from '../world/Decor';
 
 type GameMode = 'explore' | 'computer' | 'transition';
 
@@ -22,6 +24,7 @@ export class Game {
   readonly scene: Scene;
   readonly bus = new EventBus();
   readonly story: StoryState;
+  readonly rgb: RgbController;
   readonly player: PlayerController;
   readonly computer: Computer;
   readonly interaction: InteractionSystem;
@@ -34,8 +37,10 @@ export class Game {
     this.scene = createBaseScene(this.engine);
     this.story = new StoryState(this.bus);
 
+    this.rgb = new RgbController(this.scene);
     new Bedroom(this.scene);
-    this.computer = new Computer(this.scene, DESK_POSITION);
+    buildDecor(this.scene, this.rgb);
+    this.computer = new Computer(this.scene, this.rgb, DESK_POSITION);
     this.player = new PlayerController(this.scene, canvas, this.bus, SPAWN.position, SPAWN.lookAt);
 
     this.hud = new HUD(uiRoot, this.bus, () => this.player.requestPointerLock());
