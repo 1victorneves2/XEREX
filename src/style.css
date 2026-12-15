@@ -1,9 +1,9 @@
+@import './ui/theme.css';
+
 :root {
-  --cyan: #5ad8ff;
-  --cyan-dim: rgba(90, 216, 255, 0.35);
-  --bg: #02050d;
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
-  color: #d8f3ff;
+  font-family: var(--font-ui);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
@@ -27,74 +27,90 @@ html, body {
 
 .hud { position: absolute; inset: 0; }
 
-/* Mira */
+/* Mira: ponto com anel que abre ao mirar em algo interativo */
 .hud-crosshair {
   position: absolute; left: 50%; top: 50%;
   width: 6px; height: 6px; margin: -3px 0 0 -3px;
   border-radius: 50%;
-  background: rgba(216, 243, 255, 0.7);
-  transition: transform 0.15s, background 0.15s;
+  background: rgba(230, 244, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s, background 0.15s, opacity 0.2s;
 }
-.hud-crosshair.focus { transform: scale(1.8); background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.hud-crosshair::after {
+  content: ''; position: absolute; inset: -9px; border-radius: 50%;
+  border: 2px solid var(--c-cyan); opacity: 0; transform: scale(0.5);
+  transition: opacity 0.15s, transform 0.2s var(--ease-pop);
+}
+.hud-crosshair.focus { background: var(--c-cyan); box-shadow: 0 0 10px var(--c-cyan); }
+.hud-crosshair.focus::after { opacity: 0.9; transform: scale(1); }
 .hud-crosshair.hidden { opacity: 0; }
 
 /* Indicação de interação */
 .hud-prompt {
-  position: absolute; left: 50%; top: calc(50% + 28px);
+  position: absolute; left: 50%; top: calc(50% + 34px);
   transform: translate(-50%, 6px);
-  padding: 6px 12px;
-  font-size: 14px; letter-spacing: 0.04em;
-  background: rgba(2, 10, 24, 0.7);
-  border: 1px solid var(--cyan-dim);
-  border-radius: 4px;
+  display: flex; align-items: center; gap: 4px;
+  padding: 7px 14px 7px 8px;
+  font: 600 14px/1 var(--font-ui); letter-spacing: 0.02em;
+  background: var(--surface); backdrop-filter: var(--blur);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
   opacity: 0;
-  transition: opacity 0.15s, transform 0.15s;
+  transition: opacity 0.15s, transform 0.2s var(--ease-pop);
   white-space: nowrap;
 }
+.hud-prompt kbd { color: #05060f; background: var(--c-cyan); border-color: transparent; }
 .hud-prompt.visible { opacity: 1; transform: translate(-50%, 0); }
-
-kbd {
-  display: inline-block; min-width: 1.6em; padding: 1px 5px; margin-right: 4px;
-  text-align: center; font: inherit; font-size: 12px; color: var(--bg);
-  background: var(--cyan); border-radius: 3px;
-}
 
 /* Mensagens curtas */
 .hud-toast {
-  position: absolute; left: 50%; bottom: 12%;
-  transform: translateX(-50%);
-  max-width: 70vw; padding: 10px 16px;
-  font-size: 15px; text-align: center;
-  background: rgba(2, 10, 24, 0.8);
-  border-left: 3px solid var(--cyan);
-  opacity: 0; transition: opacity 0.25s;
+  position: absolute; left: 50%; bottom: 10%;
+  transform: translate(-50%, 10px);
+  max-width: min(70vw, 560px); padding: 12px 18px 12px 16px;
+  font-size: 15px; line-height: 1.4; text-align: center;
+  background: var(--surface); backdrop-filter: var(--blur);
+  border: 1px solid var(--line); border-left: 3px solid var(--c-cyan);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  opacity: 0; transition: opacity 0.25s, transform 0.25s var(--ease-pop);
 }
-.hud-toast.visible { opacity: 1; }
+.hud-toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
 /* Tela inicial / pausa */
 .hud-overlay {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at center, rgba(2, 8, 22, 0.55), rgba(1, 3, 9, 0.92));
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(4, 12, 32, 0.35), rgba(2, 4, 12, 0.92) 75%),
+    repeating-linear-gradient(0deg, rgba(120, 210, 255, 0.025) 0 1px, transparent 1px 3px);
   opacity: 0; pointer-events: none;
   transition: opacity 0.3s;
 }
 .hud-overlay.visible { opacity: 1; pointer-events: auto; cursor: pointer; }
 
-.hud-card { text-align: center; }
+.hud-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  animation: hudIn 0.8s var(--ease-pop) both;
+}
+@keyframes hudIn { from { transform: scale(1.08); opacity: 0; filter: blur(6px); } }
+.hud-brand { margin: 0 0 14px; opacity: 0.85; }
 .hud-card h1 {
-  margin: 0; font-size: clamp(48px, 9vw, 104px); letter-spacing: 0.18em;
-  color: var(--cyan); text-shadow: 0 0 24px rgba(90, 216, 255, 0.6);
+  margin: 0; font: 700 clamp(64px, 12vw, 148px)/0.95 var(--font-display);
+  letter-spacing: 0.14em; padding-left: 0.14em; color: #fff;
+  text-shadow: 0 0 28px rgba(90, 216, 255, 0.75), 0 0 90px rgba(90, 216, 255, 0.35);
 }
-.hud-sub { margin: 4px 0 28px; opacity: 0.75; letter-spacing: 0.12em; }
-.hud-play {
-  font: inherit; font-size: 16px; color: var(--bg);
-  background: var(--cyan); border: 0; border-radius: 4px;
-  padding: 10px 26px; cursor: pointer;
-  box-shadow: 0 0 18px rgba(90, 216, 255, 0.45);
+.hud-sub {
+  margin: 12px 0 34px; font: 500 clamp(14px, 1.6vw, 20px)/1 var(--font-display);
+  letter-spacing: 0.32em; text-transform: uppercase; color: var(--text-dim);
 }
+.hud-sub b { color: var(--c-red); font-weight: 700; }
+.hud-play { font-size: 16px; padding: 15px 34px; }
 .hud-keys {
-  list-style: none; padding: 0; margin: 26px 0 0;
-  display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;
-  font-size: 13px; opacity: 0.8;
+  list-style: none; margin: 34px 0 0; padding: 12px 18px;
+  display: flex; gap: 22px; justify-content: center; flex-wrap: wrap;
+  font-size: 13px; color: var(--text-dim);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
 }
+.hud-keys li { display: flex; align-items: center; gap: 2px; }
+.hud-keys li kbd:last-of-type { margin-right: 8px; }
