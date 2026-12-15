@@ -58,6 +58,7 @@ export const ENDINGS: Record<EndingKind, EndingScript> = {
 
 const CREDITS: [string, string][] = [
   ['Um jogo', 'SNOWDROP'],
+  ['Instagram', '@snowdropio'],
   ['Elgato', 'o lutador que veio pelo portal'],
   ['Grok', 'o investigador que avisou'],
   ['Craude', 'o assistente “confiável”'],
@@ -85,6 +86,7 @@ export class EndingScreen {
   private root: HTMLDivElement;
   private skip: (() => void) | null = null;
   private skipCredits = false;
+  private rollingCredits = false;
 
   constructor(container: HTMLElement) {
     this.root = document.createElement('div');
@@ -92,16 +94,19 @@ export class EndingScreen {
     container.appendChild(this.root);
     const advance = () => this.skip?.();
     this.root.addEventListener('click', (e) => {
-      if (!(e.target as HTMLElement).closest('button')) advance();
+      if (!(e.target as HTMLElement).closest('button, a')) advance();
     });
     window.addEventListener('keydown', (e) => {
       if (!this.root.classList.contains('show')) return;
+      // Com um botão ou link em foco (ex.: "Jogar novamente"), Enter/Espaço apertam o botão
+      if ((e.target as HTMLElement | null)?.closest?.('button, a')) return;
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         advance();
       }
       if (e.code === 'Escape') {
-        this.skipCredits = true;
+        // Esc só pula os créditos quando eles estão rolando; nas falas, só adianta
+        if (this.rollingCredits) this.skipCredits = true;
         advance();
       }
     });
@@ -166,7 +171,8 @@ export class EndingScreen {
         <button type="button" class="end-btn primary" data-a="again">↻ Jogar novamente</button>
         ${actions.onRematch ? '<button type="button" class="end-btn" data-a="rematch">⚔ Revanche contra o Gringo</button>' : ''}
       </div>
-      <p class="end-thanks">Obrigado por jogar XEREX: A Conspiração dos 28 GB.</p>`;
+      <p class="end-thanks">Obrigado por jogar XEREX: A Conspiração dos 28 GB.</p>
+      <p class="end-social">Siga a Snowdrop no Instagram: <a href="https://www.instagram.com/snowdropio/" target="_blank" rel="noopener">@snowdropio</a></p>`;
     this.root.appendChild(post);
     post.querySelector<HTMLButtonElement>('[data-a="again"]')!.addEventListener('click', actions.onPlayAgain);
     post.querySelector<HTMLButtonElement>('[data-a="rematch"]')?.addEventListener('click', () => actions.onRematch?.());
@@ -231,7 +237,9 @@ export class EndingScreen {
     skip.className = 'end-skip';
     skip.innerHTML = '<kbd>Esc</kbd> pular créditos';
     this.root.appendChild(skip);
+    this.rollingCredits = true;
     await this.wait(14000);
+    this.rollingCredits = false;
     roll.classList.add('leaving');
     skip.remove();
     await sleep(600);
