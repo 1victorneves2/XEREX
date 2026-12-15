@@ -14,6 +14,8 @@ export class HUD {
   private overlay: HTMLDivElement;
   private toastEl: HTMLDivElement;
   private toastTimer = 0;
+  /** Enquanto true, liberar o mouse não abre a tela de pausa (ex.: usando o computador). */
+  private pauseSuppressed = false;
 
   constructor(container: HTMLElement, bus: EventBus, onStart: () => void) {
     this.root = el('div', 'hud');
@@ -39,9 +41,21 @@ export class HUD {
     this.overlay.addEventListener('click', onStart);
 
     bus.on('pointer:locked', () => this.setPaused(false));
-    bus.on('pointer:released', () => this.setPaused(true));
+    bus.on('pointer:released', () => {
+      if (!this.pauseSuppressed) this.setPaused(true);
+    });
     bus.on('toast', ({ text, durationMs }) => this.toast(text, durationMs));
     this.setPaused(true);
+  }
+
+  /** Modo "usando o computador": sem mira, sem aviso de interação, sem pausa automática. */
+  setComputerMode(active: boolean): void {
+    this.pauseSuppressed = active;
+    this.crosshair.classList.toggle('hidden', active);
+    if (active) {
+      this.setPrompt(null);
+      this.overlay.classList.remove('visible');
+    }
   }
 
   setPaused(paused: boolean): void {
