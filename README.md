@@ -21,6 +21,10 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Fase 2: Gringo, chefe final](docs/screenshot-marco7-gringo.png)
 ![Núcleo de tokens exposto](docs/screenshot-marco7-nucleo.png)
 ![28 GB recuperados](docs/screenshot-marco7-28gb.png)
+![Final A — Justiça: falas de volta ao quarto](docs/screenshot-marco8-justica-fala.png)
+![Final A — Justiça](docs/screenshot-marco8-justica.png)
+![Final B — Traição](docs/screenshot-marco8-traicao.png)
+![Cena pós-créditos](docs/screenshot-marco8-pos-creditos.png)
 
 ## Rodar localmente
 
@@ -59,7 +63,16 @@ O Grok luta junto como suporte: segue o Elgato, dispara pulsos, marca inimigos c
 interrompe golpes fortes na preparação.
 
 Atalhos de teste: `/?arena` abre direto a luta; `/?arena=treino` abre a arena sem inimigos;
-`/?arena=gringo` vai direto à fase 2 (Gringo).
+`/?arena=gringo` vai direto à fase 2 (Gringo); `/?final=justica` e `/?final=traicao` mostram os finais.
+
+### Finais
+
+- **Final A — Justiça:** vença o Gringo e destrua o núcleo, depois aperte *Continuar*.
+- **Final B — Traição:** perca a luta e escolha *Desistir* (ou tente de novo quantas vezes quiser).
+
+Os dois voltam ao quarto, com o monitor mostrando o resultado, e seguem para as falas finais,
+o título com os números da batalha, os créditos, a cena pós-créditos e *Jogar novamente*.
+Clique/Enter adianta as falas; Esc pula os créditos.
 
 ## Estrutura
 
@@ -83,6 +96,7 @@ src/
 ├── story/StoryFlow.ts            # liga etapas, pistas, glitches e diálogos
 ├── story/Dialogues.ts            # roteiro dos Atos 1–5 (até o portal)
 ├── story/CombatTransition.ts     # transição para a arena (cartão da batalha)
+├── story/Endings.ts             # finais Justiça/Traição, créditos e pós-créditos
 ├── combat/ArenaScene.ts          # arena digital, câmera lateral, núcleo de tokens
 ├── combat/CombatController.ts    # ciclo da luta, pausa, vitória/derrota, tentar de novo
 ├── combat/Fighter.ts             # física, estados, golpes com hitbox e animação procedural
@@ -111,4 +125,5 @@ src/
 - [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Xerex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
 - [x] **Marco 6 — Arena e combate**: arena digital com câmera lateral, Elgato (andar, pulo duplo, plataformas, 3 golpes, Modo Insano, esquiva), vida/energia/dano, Craude (mensagens falsas, Escudo de Mentiras com cópia) e Xerex (garra, Investida Glitch, teleporte), pausa, derrota com "tentar de novo".
 - [x] **Marco 7 — Clímax**: Grok aliado (pulsos, Análise de Fraqueza, interrupção), Combo Grok (G), fase 2 com o Gringo (soco, Chuva de Tokens, onda de choque, MODO LIVE, armadura), núcleo exposto que precisa ser destruído e "28 GB RECUPERADOS"; tentar de novo recomeça só a fase atual.
-- [ ] Marco 8 — Finais · 9 — Entrega.
+- [x] **Marco 8 — Finais**: vitória leva ao Final A — Justiça e desistir após uma derrota leva ao Final B — Traição; volta ao quarto com o monitor mostrando o resultado, falas finais, título com estatísticas da batalha, créditos, cena pós-créditos, *Jogar novamente* e revanche.
+- [ ] Marco 9 — Entrega.

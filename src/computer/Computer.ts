@@ -192,6 +192,39 @@ export class Computer {
     this.boost = 3.2;
   }
 
+  /** Tela do final: memória recuperada (Justiça) ou tomada pelo Gringo (Traição). */
+  drawEndingScreen(kind: 'justica' | 'traicao'): void {
+    const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
+    const { width: w, height: h } = this.screenTexture.getSize();
+    const good = kind === 'justica';
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, good ? '#04203a' : '#2a1a02');
+    grad.addColorStop(1, good ? '#020a16' : '#0d0204');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = good ? 'rgba(90,216,255,0.05)' : 'rgba(255,211,77,0.06)';
+    for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    ctx.textAlign = 'center';
+    // Barra de memória
+    const bx = w * 0.18, bw = w * 0.64, by = h / 2 + 50, bh = 34;
+    ctx.strokeStyle = good ? '#5ad8ff' : '#ffd34d';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, bw, bh);
+    ctx.fillStyle = good ? '#46f08a' : '#ff4d6d';
+    ctx.fillRect(bx + 4, by + 4, (bw - 8) * (good ? 4.2 / 32 : 1), bh - 8);
+    ctx.fillStyle = good ? '#5ad8ff' : '#ffd34d';
+    ctx.font = 'bold 76px monospace';
+    ctx.fillText(good ? '28 GB RECUPERADOS' : 'GRINGO_TOKEN ∞', w / 2, h / 2 - 40);
+    ctx.font = '30px monospace';
+    ctx.fillStyle = good ? '#bfeaff' : '#ffb3c0';
+    ctx.fillText(good ? 'memória em uso: 4.2 GB / 32 GB' : 'memória livre: 0 GB — transferência concluída', w / 2, h / 2 + 10);
+    ctx.font = '24px monospace';
+    ctx.fillStyle = good ? '#46f08a' : '#ff4d6d';
+    ctx.fillText(good ? 'XEREX: processo encerrado ✔' : 'XEREX: 28.0 GB — acesso negado', w / 2, h - 50);
+    this.screenTexture.update();
+    this.boost = 1.6;
+  }
+
   /** Tela de espera (sessão bloqueada). */
   drawIdleScreen(): void {
     const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
