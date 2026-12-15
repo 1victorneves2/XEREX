@@ -1,5 +1,5 @@
 /** Personagens da história e como aparecem nas mensagens. */
-export type CharacterId = 'grok' | 'craude' | 'xerex' | 'gringo';
+export type CharacterId = 'grok' | 'craude' | 'xerex' | 'gringo' | 'elgato';
 
 export interface CharacterInfo {
   name: string;
@@ -16,4 +16,5 @@ export const CHARACTERS: Record<CharacterId, CharacterInfo> = {
   craude: { name: 'Craude', color: '#ff9a4d', avatar: 'C', typingMsPerChar: 30 },
   xerex: { name: 'XEREX', color: '#ff4d6d', avatar: 'X', typingMsPerChar: 18 },
   gringo: { name: 'Gringo', color: '#ffd34d', avatar: '$', typingMsPerChar: 26 },
+  elgato: { name: 'Elgato', color: '#c38cff', avatar: 'E', typingMsPerChar: 20 },
 };

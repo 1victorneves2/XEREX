@@ -12,6 +12,10 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Setup RGB](docs/screenshot-setup-rgb.png)
 ![Mensagem do Grok adulterada pelo Craude](docs/screenshot-marco4-mensagem-editada.png)
 ![Glitch 3: GRINGO_TOKEN](docs/screenshot-marco4-gringo-token.png)
+![Pista 4: conversa recuperada da Lixeira](docs/screenshot-marco5-conversa-recuperada.png)
+![Pista 5: comprovante final](docs/screenshot-marco5-comprovante.png)
+![Colapso do sistema](docs/screenshot-marco5-colapso.png)
+![A Batalha dos 28 GB](docs/screenshot-marco5-batalha.png)
 
 ## Rodar localmente
 
@@ -52,7 +56,8 @@ src/
 ├── computer/hardware/            # gabinete, teclado, mouse e mousepad RGB
 ├── story/StoryState.ts           # flags da campanha (o que o jogador já descobriu)
 ├── story/StoryFlow.ts            # liga etapas, pistas, glitches e diálogos
-├── story/Dialogues.ts            # roteiro dos Atos 1–3
+├── story/Dialogues.ts            # roteiro dos Atos 1–5 (até o portal)
+├── story/CombatTransition.ts     # transição para a arena (cartão da batalha)
 ├── story/DialogueRunner.ts       # executa o roteiro ("digitando…", escolhas)
 ├── story/Chat.ts · Evidence.ts · Characters.ts
 ├── world/Rgb.ts                  # RGB sincronizado (ciano → rosa)
@@ -70,4 +75,5 @@ src/
 - [x] **Marco 2 — Exploração**: coberto pelo Marco 1.
 - [x] **Marco 3 — Computador**: interação com o monitor, desktop fictício, Gerenciador de Tarefas com XEREX — 28 GB, glitch 1 e "acesso negado" ao tentar finalizar.
 - [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Xerex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
-- [ ] Marco 5 — Conspiração · 6/7 — Arena e clímax · 8 — Finais · 9 — Entrega.
+- [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Xerex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
+- [ ] Marco 6/7 — Arena e clímax · 8 — Finais · 9 — Entrega.

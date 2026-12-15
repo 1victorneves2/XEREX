@@ -58,6 +58,15 @@ export class FileExplorer {
     this.win.focus();
   }
 
+  /** Abre uma pasta (ex.: a Lixeira pelo ícone da área de trabalho). */
+  goTo(folderId: string): void {
+    const folder = FOLDERS.find((f) => f.id === folderId);
+    if (!folder) return;
+    this.current = folder;
+    this.hints.remove(`folder:${folder.id}`);
+    this.render();
+  }
+
   /** Atualiza a lista (ex.: um arquivo novo foi liberado pela história). */
   refresh(): void {
     this.render();
@@ -133,7 +142,7 @@ export class FileExplorer {
         return el;
       }),
     );
-    if (list.length === 0) this.files.innerHTML = '<div class="fx-empty">Pasta vazia.</div>';
+    if (list.length === 0) this.files.innerHTML = `<div class="fx-empty">${this.current.emptyText ?? 'Pasta vazia.'}</div>`;
   }
 
   private open(file: FSFile): void {
@@ -154,8 +163,8 @@ export class FileExplorer {
     } else {
       const pre = document.createElement('pre');
       pre.textContent = file.content;
-      // Destaca o identificador suspeito
-      pre.innerHTML = pre.innerHTML.replace(/GRINGO_TOKEN/g, '<mark>GRINGO_TOKEN</mark>').replace(/pid 2911|=2911/g, (m) => `<mark>${m}</mark>`);
+      // Destaca os trechos suspeitos
+      if (file.highlight) pre.innerHTML = pre.innerHTML.replace(file.highlight, (m) => `<mark>${m}</mark>`);
       w.body.appendChild(pre);
     }
     this.render();

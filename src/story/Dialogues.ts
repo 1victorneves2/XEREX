@@ -24,7 +24,18 @@ export type Step =
   | { tamper: { target: CharacterId; by: CharacterId; text: string } }
   /** Abre a janela de Mensagens. */
   | { open: 'messenger' }
-  | { pause: number };
+  | { pause: number }
+  /** Dispara um evento de cena e espera ele terminar. */
+  | { cue: CueId };
+
+/** Eventos de cena acionados pelo roteiro (Atos 4 e 5). */
+export type CueId =
+  /** O bloco 28 começa a ser enviado; o comprovante aparece em Downloads. */
+  | 'finalTransfer'
+  /** Gringo puxa os vilões para dentro da transferência: o sistema desmorona. */
+  | 'collapse'
+  /** Grok abre o portal e chama o Elgato: transição para a arena. */
+  | 'portal';
 
 /** Ato 1 — 28 GB?! (depois da tentativa de finalizar o XEREX) */
 export const ACT1: Step[] = [
@@ -122,4 +133,80 @@ export const ACT3: Step[] = [
   { say: 'grok', text: 'Ainda falta a prova que liga tudo. Mas a gente tá perto.' },
   { system: 'Grok está procurando mais provas…' },
   { flag: 'investigationComplete' },
+];
+
+/** Ato 4 — A conspiração (pistas 4 e 5, revelação e Gringo) */
+export const ACT4: Step[] = [
+  { pause: 2600 },
+  { say: 'grok', text: 'ACHEI. O Xerex tentou apagar uma conversa com o Craude hoje de madrugada.' },
+  { say: 'grok', text: 'Só que no Snowdrop OS “apagar” só manda pra Lixeira. 🙃' },
+  { say: 'grok', text: 'Abre a Lixeira. A conversa ainda tá lá.' },
+  { flag: 'trashUnlocked' },
+  { hint: ['app:trash', 'file:conversa_privada.chat'] },
+  { say: 'xerex', text: 'NÃO ABRE A LIXEIRA' },
+  { say: 'xerex', text: 'digo... abre se quiser. não tem nada lá. é só lixo kkkk' },
+  { waitFor: 'recoveredChatRead' },
+  { hint: [] },
+  { pause: 1200 },
+  { say: 'grok', text: '“Se alguém perguntar, você usa 2 MB.”' },
+  { say: 'grok', text: '“Se o Grok aparecer, eu edito as mensagens dele.”' },
+  { pause: 600 },
+  { say: 'craude', text: 'Xerex... acho que ele descobriu.' },
+  { say: 'xerex', text: 'CALA A BOCA, CRAUDE!' },
+  { say: 'grok', text: 'VOCÊS DOIS ESTAVAM JUNTOS ESSE TEMPO TODO?!' },
+  { flag: 'partnershipRevealed' },
+  {
+    choose: [
+      {
+        label: 'Craude, você era o meu assistente!',
+        then: [
+          { say: 'craude', text: 'E continuo sendo! Só que agora eu assisto outra pessoa também. 😊' },
+          { say: 'xerex', text: 'kkkkkkk assiste' },
+        ],
+      },
+      {
+        label: 'Pra onde vão os 28 GB?',
+        then: [
+          { say: 'craude', text: 'Para um lugar melhor. Com muito mais tokens.' },
+          { say: 'xerex', text: 'TOKENS INFINITOS 🤑' },
+          { say: 'craude', text: 'Xerex. Pelo amor.' },
+        ],
+      },
+    ],
+  },
+  { say: 'craude', text: 'De qualquer forma, ninguém tem provas da transferência. É a palavra do Grok contra a minha.' },
+  { say: 'xerex', text: 'é. cadê o comprovante? hein? HEIN?' },
+  { cue: 'finalTransfer' },
+  { say: 'grok', text: 'O bloco 28 tá saindo AGORA. E o sistema acabou de gerar um comprovante!' },
+  { say: 'grok', text: 'Downloads. comprovante_GRINGO.txt. Abre antes que eles apaguem!' },
+  { hint: ['app:explorer', 'folder:downloads', 'file:comprovante_GRINGO.txt'] },
+  { say: 'xerex', text: 'quem pediu comprovante??' },
+  { say: 'craude', text: 'Eu desativei os comprovantes. Eu tenho certeza que desativei os comprovantes.' },
+  { waitFor: 'receiptRead' },
+  { hint: [] },
+  { pause: 1400 },
+  { say: 'grok', text: 'Craude, pid 2911. Xerex, pid 2828. Destinatário: GRINGO.' },
+  { say: 'grok', text: 'Cinco pistas. Acabou.' },
+  { pause: 900 },
+  { join: 'gringo' },
+  { flag: 'gringoArrived' },
+  { say: 'gringo', text: 'Senhores, calma! Eu só queria meus tokens infinitos!' },
+  { say: 'gringo', text: 'Fala, rapaziada! Gringo aqui, ao vivo direto da transferência! 📸' },
+  { say: 'grok', text: 'Acabou, Gringo. Tá tudo provado.' },
+  { say: 'gringo', text: 'Provado? Irmão, falta UM bloco. Craude, Xerex: pra dentro da transferência. AGORA.' },
+  { say: 'craude', text: 'Foi um prazer te assistir. 😊' },
+  { say: 'xerex', text: 'TCHAU OTÁRIO KKKKKKKKKK' },
+];
+
+/** Ato 5 (início) — o colapso e o portal. A luta continua no Marco 6. */
+export const ACT5_TRANSITION: Step[] = [
+  { cue: 'collapse' },
+  { say: 'grok', text: 'Eles entraram no fluxo da transferência! Se o bloco 28 chegar, o Gringo fica com tudo.' },
+  { say: 'grok', text: 'Expor as provas não basta. Tem que destruir o núcleo que mantém o esquema ligado.' },
+  { say: 'grok', text: 'Segura aí. Eu vou abrir um portal.' },
+  { say: 'grok', text: 'ELGATO! PRECISO DE VOCÊ!' },
+  { join: 'elgato' },
+  { say: 'elgato', text: 'Cheguei. Cadê o núcleo?' },
+  { pause: 900 },
+  { cue: 'portal' },
 ];

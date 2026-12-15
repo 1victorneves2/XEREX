@@ -1,6 +1,6 @@
 import { CHARACTERS } from './Characters';
 import type { Chat, ChatMessage } from './Chat';
-import type { Step } from './Dialogues';
+import type { CueId, Step } from './Dialogues';
 import type { StoryState } from './StoryState';
 
 export interface DialogueDeps {
@@ -12,6 +12,8 @@ export interface DialogueDeps {
   openMessenger: () => void;
   /** Glitch visual ligado à adulteração da mensagem (glitch 2). */
   onTamper: () => void;
+  /** Executa um evento de cena; o roteiro espera ele terminar. */
+  onCue: (cue: CueId) => Promise<void>;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -65,6 +67,9 @@ export class DialogueRunner {
       if (msg) await this.tamper(msg, step.tamper.by, step.tamper.text);
     } else if ('open' in step) {
       this.deps.openMessenger();
+    } else if ('cue' in step) {
+      await gate();
+      await this.deps.onCue(step.cue);
     } else if ('pause' in step) {
       await gate();
       await sleep(step.pause);

@@ -97,6 +97,11 @@ export class PlayerController {
     if (this.isPointerLocked) document.exitPointerLock();
   }
 
+  /** Move a câmera para um ponto olhando para outro (cenas: ex.: entrar no monitor). */
+  flyTo(pos: Vector3, lookAt: Vector3, ms = 1200): Promise<void> {
+    return this.animateTo(pos, rotationFor(pos, lookAt), ms);
+  }
+
   private animateTo(toPos: Vector3, toRot: Vector3, ms: number): Promise<void> {
     const cam = this.camera;
     const fromPos = cam.position.clone();

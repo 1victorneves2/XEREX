@@ -19,6 +19,8 @@ export interface GameEvents {
   'computer:close': void;
   /** Uma etapa da história foi alcançada (ver StoryState). */
   'story:flag': { flag: StoryFlag };
+  /** O jogador atravessou o portal: a arena digital (Marco 6) começa aqui. */
+  'arena:enter': void;
 }
 
 type Handler<T> = (payload: T) => void;
