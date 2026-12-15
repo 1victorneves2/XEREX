@@ -16,6 +16,8 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Pista 5: comprovante final](docs/screenshot-marco5-comprovante.png)
 ![Colapso do sistema](docs/screenshot-marco5-colapso.png)
 ![A Batalha dos 28 GB](docs/screenshot-marco5-batalha.png)
+![Arena digital](docs/screenshot-marco6-arena.png)
+![Fase 1: Craude e Xerex](docs/screenshot-marco6-luta.png)
 
 ## Rodar localmente
 
@@ -35,6 +37,20 @@ npm run preview  # serve o build
 | Mouse | Olhar |
 | E | Interagir |
 | Esc | Pausar (libera o mouse) |
+
+### Controles da luta (arena)
+
+| Tecla | Ação |
+| --- | --- |
+| `A` / `D` | mover |
+| `Espaço` | pular (no ar: pulo duplo) |
+| `S` | descer da plataforma |
+| `J` | ataque (3 golpes seguidos; no ar, chute) |
+| `K` | Modo Insano (gasta metade da energia) |
+| `L` | esquiva (atravessa golpes) |
+| `Esc` | pausa |
+
+Atalhos de teste: `/?arena` abre direto a luta; `/?arena=treino` abre a arena sem inimigos.
 
 ## Estrutura
 
@@ -58,6 +74,13 @@ src/
 ├── story/StoryFlow.ts            # liga etapas, pistas, glitches e diálogos
 ├── story/Dialogues.ts            # roteiro dos Atos 1–5 (até o portal)
 ├── story/CombatTransition.ts     # transição para a arena (cartão da batalha)
+├── combat/ArenaScene.ts          # arena digital, câmera lateral, núcleo de tokens
+├── combat/CombatController.ts    # ciclo da luta, pausa, vitória/derrota, tentar de novo
+├── combat/Fighter.ts             # física, estados, golpes com hitbox e animação procedural
+├── combat/CombatInput.ts · HitboxSystem.ts · Effects.ts · Projectile.ts
+├── combat/CombatHUD.ts           # vida, energia, dano, falas, anúncios, pausa
+├── combat/phases/DuoBossPhase.ts # fase 1: Craude e Xerex
+├── characters/                   # Elgato (jogador), Craude, Xerex
 ├── story/DialogueRunner.ts       # executa o roteiro ("digitando…", escolhas)
 ├── story/Chat.ts · Evidence.ts · Characters.ts
 ├── world/Rgb.ts                  # RGB sincronizado (ciano → rosa)
@@ -76,4 +99,5 @@ src/
 - [x] **Marco 3 — Computador**: interação com o monitor, desktop fictício, Gerenciador de Tarefas com XEREX — 28 GB, glitch 1 e "acesso negado" ao tentar finalizar.
 - [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Xerex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
 - [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Xerex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
-- [ ] Marco 6/7 — Arena e clímax · 8 — Finais · 9 — Entrega.
+- [x] **Marco 6 — Arena e combate**: arena digital com câmera lateral, Elgato (andar, pulo duplo, plataformas, 3 golpes, Modo Insano, esquiva), vida/energia/dano, Craude (mensagens falsas, Escudo de Mentiras com cópia) e Xerex (garra, Investida Glitch, teleporte), pausa, derrota com "tentar de novo".
+- [ ] Marco 7 — Clímax (Grok aliado, golpe G, Gringo chefe final, núcleo e 28 GB) · 8 — Finais · 9 — Entrega.

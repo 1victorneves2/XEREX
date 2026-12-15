@@ -17,6 +17,8 @@ import { StoryFlow } from '../story/StoryFlow';
 import { Hints } from '../computer/Hints';
 import { CombatTransition } from '../story/CombatTransition';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CombatController } from '../combat/CombatController';
+import { DuoBossPhase } from '../combat/phases/DuoBossPhase';
 
 type GameMode = 'explore' | 'computer' | 'transition' | 'cutscene';
 
@@ -44,10 +46,14 @@ export class Game {
   /** No colapso o alarme do quarto fica ligado direto. */
   private alarmLocked = false;
   readonly transition: CombatTransition;
+  /** Luta em andamento (a arena substitui o quarto na tela). */
+  combat: CombatController | null = null;
+  private uiRoot: HTMLElement;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
     this.scene = createBaseScene(this.engine);
+    this.uiRoot = uiRoot;
     this.story = new StoryState(this.bus);
 
     this.rgb = new RgbController(this.scene);
@@ -100,6 +106,34 @@ export class Game {
     });
 
     window.addEventListener('resize', () => this.engine.resize());
+
+    this.bus.on('arena:enter', () => this.startArena());
+
+    // Atalho de teste: ?arena abre direto a luta; ?arena=treino abre sem inimigos
+    const arena = new URLSearchParams(location.search).get('arena');
+    if (arena !== null) {
+      this.mode = 'cutscene';
+      this.hud.setVisible(false);
+      void this.transition.showTitleCard(arena === "treino");
+    }
+  }
+
+  /** Troca o quarto pela arena digital e começa a luta. */
+  private startArena(): void {
+    if (this.combat) return;
+    const sandbox = new URLSearchParams(location.search).get('arena') === 'treino';
+    this.mode = 'cutscene';
+    this.player.releasePointerLock();
+    this.player.setEnabled(false);
+    this.interaction.setActive(false);
+    this.hud.setVisible(false);
+    this.combat = new CombatController(this.engine, this.uiRoot, {
+      sandbox,
+      phase: sandbox ? undefined : new DuoBossPhase(),
+      onRestartCampaign: () => location.assign(location.pathname),
+    });
+    this.engine.getRenderingCanvas()?.focus();
+    void this.combat.begin();
   }
 
   /** Glitch no mundo 3D: tela pisca e todo o RGB do setup fica vermelho. */
@@ -134,7 +168,7 @@ export class Game {
   }
 
   start(): void {
-    this.engine.runRenderLoop(() => this.scene.render());
+    this.engine.runRenderLoop(() => (this.combat?.scene ?? this.scene).render());
   }
 
   /** Senta diante do monitor e abre o sistema fictício. */

@@ -82,3 +82,39 @@ export const Sfx = {
     tone(90, 0.4, 'sawtooth', 0.05, 40);
   },
 };
+
+/** Sons da luta (sintetizados). */
+export const CombatSfx = {
+  whoosh: (heavy = false) => {
+    noise(heavy ? 0.18 : 0.1, heavy ? 0.07 : 0.045);
+    tone(heavy ? 300 : 420, heavy ? 0.16 : 0.09, 'sine', 0.03, heavy ? 120 : 200);
+  },
+  hit: (heavy = false) => {
+    tone(heavy ? 120 : 180, heavy ? 0.22 : 0.12, 'square', heavy ? 0.09 : 0.06, 50);
+    noise(heavy ? 0.16 : 0.08, heavy ? 0.14 : 0.08);
+  },
+  hurt: () => tone(260, 0.2, 'sawtooth', 0.05, 110),
+  jump: (air = false) => tone(air ? 520 : 380, 0.13, 'sine', 0.045, air ? 1040 : 760),
+  dash: () => {
+    noise(0.22, 0.06);
+    tone(900, 0.18, 'sine', 0.03, 300);
+  },
+  special: () => {
+    tone(220, 0.5, 'sawtooth', 0.06, 880);
+    setTimeout(() => tone(880, 0.3, 'square', 0.04, 1320), 180);
+  },
+  ko: () => {
+    tone(160, 0.7, 'sawtooth', 0.08, 30);
+    noise(0.6, 0.12);
+  },
+  shield: () => tone(660, 0.35, 'triangle', 0.05, 990),
+  shoot: () => tone(740, 0.12, 'triangle', 0.04, 520),
+  glitch: () => {
+    noise(0.3, 0.1);
+    tone(70, 0.3, 'square', 0.05, 220);
+  },
+  bell: () => {
+    tone(880, 0.5, 'triangle', 0.07);
+    setTimeout(() => tone(1320, 0.6, 'triangle', 0.06), 120);
+  },
+};

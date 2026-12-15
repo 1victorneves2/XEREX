@@ -58,6 +58,10 @@ export class HUD {
     }
   }
 
+  setVisible(visible: boolean): void {
+    this.root.style.display = visible ? '' : 'none';
+  }
+
   setPaused(paused: boolean): void {
     this.overlay.classList.toggle('visible', paused);
     this.crosshair.classList.toggle('hidden', paused);
