@@ -59,6 +59,15 @@ export const Sfx = {
     tone(180, 0.18, 'square', 0.06);
     setTimeout(() => tone(140, 0.25, 'square', 0.06), 160);
   },
+  message: () => {
+    tone(880, 0.07, 'sine', 0.05);
+    setTimeout(() => tone(1320, 0.09, 'sine', 0.04), 70);
+  },
+  evidence: () => {
+    tone(660, 0.12, 'triangle', 0.06);
+    setTimeout(() => tone(990, 0.12, 'triangle', 0.06), 110);
+    setTimeout(() => tone(1320, 0.25, 'triangle', 0.05), 220);
+  },
   glitch: () => {
     noise(0.45, 0.12);
     tone(90, 0.4, 'sawtooth', 0.05, 40);

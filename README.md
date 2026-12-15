@@ -9,6 +9,9 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Computador com aviso de interação](docs/screenshot-marco1-pc.png)
 ![Gerenciador de Tarefas](docs/screenshot-marco3-taskmanager.png)
 ![Glitch ao abrir o processo XEREX](docs/screenshot-marco3-glitch.png)
+![Setup RGB](docs/screenshot-setup-rgb.png)
+![Mensagem do Grok adulterada pelo Craude](docs/screenshot-marco4-mensagem-editada.png)
+![Glitch 3: GRINGO_TOKEN](docs/screenshot-marco4-gringo-token.png)
 
 ## Rodar localmente
 
@@ -42,7 +45,18 @@ src/
 ├── computer/Desktop.ts           # área de trabalho do "Snowdrop OS"
 ├── computer/TaskManager.ts       # Gerenciador de Tarefas (XEREX — 28 GB)
 ├── computer/OSWindow.ts          # janelas arrastáveis do sistema fictício
+├── computer/Messenger.ts         # app Mensagens (Grok, Craude, Xerex)
+├── computer/FileExplorer.ts      # app Arquivos (pastas, ocultos, visualizador)
+├── computer/FileSystem.ts        # arquivos fictícios e pistas
+├── computer/Hints.ts             # destaca a próxima interação importante
+├── computer/hardware/            # gabinete, teclado, mouse e mousepad RGB
 ├── story/StoryState.ts           # flags da campanha (o que o jogador já descobriu)
+├── story/StoryFlow.ts            # liga etapas, pistas, glitches e diálogos
+├── story/Dialogues.ts            # roteiro dos Atos 1–3
+├── story/DialogueRunner.ts       # executa o roteiro ("digitando…", escolhas)
+├── story/Chat.ts · Evidence.ts · Characters.ts
+├── world/Rgb.ts                  # RGB sincronizado (ciano → rosa)
+├── world/Decor.ts · Textures.ts  # detalhes do quarto e texturas procedurais
 ├── interaction/Interactables.ts  # mira central + tecla E
 ├── ui/HUD.ts                     # mira, aviso de interação, tela inicial/pausa, toasts
 ├── ui/ComputerUI.ts              # camada HTML da tela do computador
@@ -55,4 +69,5 @@ src/
 - [x] **Marco 1 — Fundação**: cena, quarto, câmera 1ª pessoa, colisões, iluminação, HUD.
 - [x] **Marco 2 — Exploração**: coberto pelo Marco 1.
 - [x] **Marco 3 — Computador**: interação com o monitor, desktop fictício, Gerenciador de Tarefas com XEREX — 28 GB, glitch 1 e "acesso negado" ao tentar finalizar.
-- [ ] Marco 4 — Investigação · 5 — Conspiração · 6/7 — Arena e clímax · 8 — Finais · 9 — Entrega.
+- [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Xerex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
+- [ ] Marco 5 — Conspiração · 6/7 — Arena e clímax · 8 — Finais · 9 — Entrega.

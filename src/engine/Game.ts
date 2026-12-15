@@ -11,6 +11,10 @@ import { ComputerUI } from '../ui/ComputerUI';
 import { StoryState } from '../story/StoryState';
 import { RgbController } from '../world/Rgb';
 import { buildDecor } from '../world/Decor';
+import { Chat } from '../story/Chat';
+import { EvidenceLog } from '../story/Evidence';
+import { StoryFlow } from '../story/StoryFlow';
+import { Hints } from '../computer/Hints';
 
 type GameMode = 'explore' | 'computer' | 'transition';
 
@@ -30,7 +34,11 @@ export class Game {
   readonly interaction: InteractionSystem;
   readonly hud: HUD;
   readonly computerUI: ComputerUI;
+  readonly chat = new Chat();
+  readonly evidence = new EvidenceLog();
+  readonly hints = new Hints();
   private mode: GameMode = 'explore';
+  private alarmTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
@@ -44,9 +52,22 @@ export class Game {
     this.player = new PlayerController(this.scene, canvas, this.bus, SPAWN.position, SPAWN.lookAt);
 
     this.hud = new HUD(uiRoot, this.bus, () => this.player.requestPointerLock());
-    this.computerUI = new ComputerUI(uiRoot, this.story, {
-      onExit: () => void this.closeComputer(true),
-      onWorldGlitch: () => this.computer.glitch(),
+    this.computerUI = new ComputerUI(
+      uiRoot,
+      { story: this.story, chat: this.chat, evidence: this.evidence, hints: this.hints },
+      {
+        onExit: () => void this.closeComputer(true),
+        onWorldGlitch: (ms) => this.worldGlitch(ms),
+        onOpenFile: (file) => {
+          if (file.onOpen) this.story.set(file.onOpen);
+        },
+      },
+    );
+    new StoryFlow(this.bus, this.story, this.chat, this.evidence, this.hints, this.computerUI);
+
+    // Mensagem chegando com o jogador longe do computador
+    this.chat.onMessage(() => {
+      if (!this.computerUI.opened) this.bus.emit('toast', { text: '💬 Nova mensagem no computador.' });
     });
 
     this.interaction = new InteractionSystem(this.scene, this.player.camera, this.bus, (item) =>
@@ -70,6 +91,14 @@ export class Game {
     });
 
     window.addEventListener('resize', () => this.engine.resize());
+  }
+
+  /** Glitch no mundo 3D: tela pisca e todo o RGB do setup fica vermelho. */
+  worldGlitch(ms = 900): void {
+    this.computer.glitch(ms);
+    this.rgb.alarm = true;
+    window.clearTimeout(this.alarmTimer);
+    this.alarmTimer = window.setTimeout(() => (this.rgb.alarm = false), ms);
   }
 
   start(): void {
