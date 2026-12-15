@@ -5,6 +5,9 @@ Stack: Babylon.js · TypeScript · Vite · Vercel.
 
 O documento mestre do projeto (história, escopo, marcos e progresso) fica no Notion.
 
+![Quarto do Marco 1](docs/screenshot-marco1.png)
+![Computador com aviso de interação](docs/screenshot-marco1-pc.png)
+
 ## Rodar localmente
 
 ```bash
