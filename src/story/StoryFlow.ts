@@ -23,16 +23,16 @@ export class StoryFlow {
   constructor(bus: EventBus, story: StoryState, chat: Chat, evidence: EvidenceLog, hints: Hints, computerUI: ComputerUI, world: WorldCues) {
     const desktop = computerUI.desktop;
 
-    // A conversa só avança com o jogador no computador
-    const gate = () =>
-      computerUI.opened
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => {
-            const off = bus.on('computer:open', () => {
-              off();
-              resolve();
-            });
-          });
+    // A conversa só avança com o jogador no computador e fora dos Arquivos:
+    // enquanto ele lê pastas e arquivos, os personagens esperam (e um aviso aparece).
+    const free = () => computerUI.opened && !desktop.readingFiles;
+    const gate = async () => {
+      while (!free()) {
+        if (computerUI.opened) desktop.setChatWaiting(true);
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      desktop.setChatWaiting(false);
+    };
 
     const runner = new DialogueRunner({
       chat,
