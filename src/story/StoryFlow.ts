@@ -61,7 +61,7 @@ export class StoryFlow {
 
     // Pistas ligadas às etapas
     bus.on('story:flag', ({ flag }) => {
-      if (flag === 'xerexFound') evidence.collect('xerexProcess');
+      if (flag === 'sherexFound') evidence.collect('sherexProcess');
       if (flag === 'activityLogRead') evidence.collect('activityLog');
       if (flag === 'transferFileRead') {
         // Glitch 3: GRINGO_TOKEN aparece antes da pista ser registrada
@@ -71,8 +71,8 @@ export class StoryFlow {
       if (flag === 'receiptRead') evidence.collect('finalReceipt');
     });
 
-    // Atos 1 → 5, em sequência, depois que o XEREX se recusa a fechar
-    void story.waitFor('xerexKillAttempted').then(async () => {
+    // Atos 1 → 5, em sequência, depois que o SHEREX se recusa a fechar
+    void story.waitFor('sherexKillAttempted').then(async () => {
       await runner.run(ACT1);
       await runner.run(ACT2);
       await runner.run(ACT3);

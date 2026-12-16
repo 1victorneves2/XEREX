@@ -15,10 +15,10 @@ const DASH_END = 0.95;
 const DASH_SPEED = 17;
 
 /**
- * XEREX: processo glitchado. Ataques imprevisíveis, "Investida Glitch"
+ * SHEREX: processo glitchado. Ataques imprevisíveis, "Investida Glitch"
  * (avisa, atravessa a arena e distorce a tela) e teleporte quando apanha.
  */
-export class Xerex extends Enemy {
+export class Sherex extends Enemy {
   private dashCooldown = 3;
   private teleportCooldown = 4;
   private teleportIn = -1;
@@ -29,8 +29,8 @@ export class Xerex extends Enemy {
   private dash: Move;
 
   constructor(scene: Scene) {
-    const { rig, bits, face } = buildXerex(scene);
-    super(scene, 'XEREX', new Color3(1, 0.3, 0.43), 100, rig);
+    const { rig, bits, face } = buildSherex(scene);
+    super(scene, 'SHEREX', new Color3(1, 0.3, 0.43), 100, rig);
     this.glitchBits = bits;
     this.faceTex = face;
     this.width = 0.9;
@@ -232,9 +232,9 @@ function drawFace(tex: DynamicTexture, mood: 'grin' | 'laugh' | 'hurt'): void {
   tex.update();
 }
 
-/** Modelo do XEREX: criatura de blocos com rosto de tela e pedaços soltos. */
-function buildXerex(scene: Scene) {
-  const root = new TransformNode('xerex', scene);
+/** Modelo do SHEREX: criatura de blocos com rosto de tela e pedaços soltos. */
+function buildSherex(scene: Scene) {
+  const root = new TransformNode('sherex', scene);
   root.scaling.setAll(1.1);
   const shell = makeMat(scene, 'xx_shell', new Color3(0.22, 0.03, 0.07), { specular: 0.4, specularPower: 32, emissive: new Color3(0.12, 0.01, 0.03) });
   const dark = makeMat(scene, 'xx_dark', new Color3(0.06, 0.02, 0.04), { specular: 0.2 });

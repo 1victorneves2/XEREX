@@ -126,7 +126,7 @@
 .cb-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
 .cb-btn { font-size: 14px; padding: 12px 20px; }
 
-/* Glitch do Xerex na tela da arena */
+/* Glitch do Sherex na tela da arena */
 .arena-glitch #game { animation: arenaGlitch 0.12s steps(2) infinite; }
 @keyframes arenaGlitch {
   0% { filter: hue-rotate(0) saturate(1.6); transform: translate(0); }

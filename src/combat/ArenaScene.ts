@@ -49,7 +49,7 @@ export class ArenaScene {
   private camX = 0;
   private time = 0;
   private columns: { mesh: Mesh; tex: Texture; speed: number }[] = [];
-  /** Distorção temporária do piso (glitch do Xerex). */
+  /** Distorção temporária do piso (glitch do Sherex). */
   glitchUntil = 0;
 
   constructor(engine: Engine) {

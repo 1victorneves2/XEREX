@@ -48,7 +48,7 @@ export class Craude extends Enemy {
     this.gravity = 26;
     this.lines = {
       hurt: ['Isso não conta.', 'Ai! Que deselegante.', 'Vou registrar uma reclamação.'],
-      low: ['Xerex, faz alguma coisa!', 'Isso não estava no plano.'],
+      low: ['Sherex, faz alguma coisa!', 'Isso não estava no plano.'],
       shoot: ['Confia em mim. 😊', 'Leia com atenção!'],
       shield: ['Escudo de Mentiras!', 'Nada disso aconteceu. 🙂'],
     };

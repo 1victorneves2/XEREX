@@ -239,8 +239,8 @@ export class Desktop {
     this.notice = null;
     this.deps.story.set('taskManagerOpened');
     this.taskManager = new TaskManager(this.area, {
-      onSelectXerex: () => this.onSelectXerex(),
-      onKillXerex: () => this.onKillXerex(),
+      onSelectSherex: () => this.onSelectSherex(),
+      onKillSherex: () => this.onKillSherex(),
       onKillOther: (name) =>
         this.messageBox('Gerenciador de Tarefas', `${name} não é o problema. Algo bem maior está consumindo a memória.`),
       onClose: () => {
@@ -248,7 +248,7 @@ export class Desktop {
         this.paintHints();
       },
     });
-    if (!this.deps.story.has('xerexFound')) this.taskManager.element.classList.add('hint-xerex');
+    if (!this.deps.story.has('sherexFound')) this.taskManager.element.classList.add('hint-sherex');
   }
 
   openExplorer(): void {
@@ -304,17 +304,17 @@ export class Desktop {
 
   // ---------- Eventos da história ----------
 
-  /** Glitch 1: a tela pisca quando o jogador abre o processo XEREX. */
-  private onSelectXerex(): void {
-    this.taskManager?.element.classList.remove('hint-xerex');
-    if (!this.deps.story.set('xerexFound')) return;
+  /** Glitch 1: a tela pisca quando o jogador abre o processo SHEREX. */
+  private onSelectSherex(): void {
+    this.taskManager?.element.classList.remove('hint-sherex');
+    if (!this.deps.story.set('sherexFound')) return;
     this.hooks.onWorldGlitch(1100);
     void triggerGlitch(this.el, 1100);
   }
 
-  /** Tentativa de encerrar o XEREX: o sistema impede. */
-  private onKillXerex(): void {
-    const first = this.deps.story.set('xerexKillAttempted');
+  /** Tentativa de encerrar o SHEREX: o sistema impede. */
+  private onKillSherex(): void {
+    const first = this.deps.story.set('sherexKillAttempted');
     Sfx.error();
     if (first) {
       this.hooks.onWorldGlitch(500);
@@ -322,7 +322,7 @@ export class Desktop {
     }
     this.messageBox(
       'Erro',
-      'Não foi possível finalizar <b>XEREX</b>.<br>Acesso negado.<br><small>O processo está protegido por outro processo.</small>',
+      'Não foi possível finalizar <b>SHEREX</b>.<br>Acesso negado.<br><small>O processo está protegido por outro processo.</small>',
       true,
     );
   }
@@ -360,7 +360,7 @@ export class Desktop {
     });
     w.el.classList.add('os-transfer');
     w.body.innerHTML = `
-      <div class="tr-route"><b style="color:#ff9a4d">Craude</b> + <b style="color:#ff4d6d">XEREX</b> → <b style="color:#ffd34d">GRINGO_TOKEN</b></div>
+      <div class="tr-route"><b style="color:#ff9a4d">Craude</b> + <b style="color:#ff4d6d">SHEREX</b> → <b style="color:#ffd34d">GRINGO_TOKEN</b></div>
       <div class="tr-bar"><span></span></div>
       <div class="tr-label"></div>`;
     this.transfer = { win: w, bar: w.body.querySelector('.tr-bar span')!, label: w.body.querySelector('.tr-label')! };

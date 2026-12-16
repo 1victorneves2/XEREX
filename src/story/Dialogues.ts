@@ -37,13 +37,13 @@ export type CueId =
   /** Grok abre o portal e chama o Elgato: transição para a arena. */
   | 'portal';
 
-/** Ato 1 — 28 GB?! (depois da tentativa de finalizar o XEREX) */
+/** Ato 1 — 28 GB?! (depois da tentativa de finalizar o SHEREX) */
 export const ACT1: Step[] = [
   { pause: 1400 },
   { join: 'grok' },
   { open: 'messenger' },
   { say: 'grok', text: 'EU AVISEI. TEM ALGUMA COISA ERRADA NESSE COMPUTADOR.' },
-  { say: 'grok', text: 'Tem um processo chamado XEREX comendo 28 GB da sua memória. Eu tô de olho nele faz dias.' },
+  { say: 'grok', text: 'Tem um processo chamado SHEREX comendo 28 GB da sua memória. Eu tô de olho nele faz dias.' },
   {
     choose: [
       {
@@ -73,39 +73,39 @@ export const ACT2: Step[] = [
   { say: 'craude', text: 'Não escute o Grok. Ele está confundindo RAM com armazenamento. Isso é um erro básico.' },
   { say: 'grok', text: 'Eu sei a diferença, Craude.' },
   { say: 'craude', text: 'Sabe mesmo? 🙂' },
-  { join: 'xerex' },
-  { say: 'xerex', text: '28 GB? KKKKKKK. Vocês acreditam em qualquer coisa. Eu uso no máximo 2 MB.' },
+  { join: 'sherex' },
+  { say: 'sherex', text: '28 GB? KKKKKKK. Vocês acreditam em qualquer coisa. Eu uso no máximo 2 MB.' },
   {
     choose: [
       {
         label: 'O Gerenciador de Tarefas mostra 28 GB.',
         then: [
-          { say: 'xerex', text: 'o gerenciador tá bugado kkkkk' },
-          { say: 'xerex', text: 'acontece. confia.' },
+          { say: 'sherex', text: 'o gerenciador tá bugado kkkkk' },
+          { say: 'sherex', text: 'acontece. confia.' },
         ],
       },
       {
         label: 'Então por que eu não consigo te fechar?',
         then: [
-          { say: 'xerex', text: 'pq eu sou importante' },
-          { say: 'xerex', text: 'tipo... sistema. é. sou processo do sistema.' },
+          { say: 'sherex', text: 'pq eu sou importante' },
+          { say: 'sherex', text: 'tipo... sistema. é. sou processo do sistema.' },
         ],
       },
     ],
   },
-  { say: 'craude', text: 'Exatamente. O Xerex é um processo do sistema. Totalmente normal.' },
+  { say: 'craude', text: 'Exatamente. O Sherex é um processo do sistema. Totalmente normal.' },
   { say: 'grok', text: 'Processo do sistema com editor “desconhecido”? Sério?' },
   {
     say: 'grok',
-    text: 'Faz assim: abre o app Arquivos, ativa “Mostrar arquivos ocultos” e entra na pasta Sistema. O log do Xerex tá lá e prova que',
+    text: 'Faz assim: abre o app Arquivos, ativa “Mostrar arquivos ocultos” e entra na pasta Sistema. O log do Sherex tá lá e prova que',
   },
-  { tamper: { target: 'grok', by: 'craude', text: '...que tá tudo bem. Pode ignorar o Xerex e ir dormir. 🙂' } },
+  { tamper: { target: 'grok', by: 'craude', text: '...que tá tudo bem. Pode ignorar o Sherex e ir dormir. 🙂' } },
   { flag: 'messageTampered' },
   { say: 'grok', text: 'EU NÃO ESCREVI ISSO.' },
   { say: 'grok', text: 'O Craude editou a minha mensagem!' },
   { say: 'craude', text: 'Eu apenas corrigi um erro de digitação. De nada! 😊' },
   { say: 'grok', text: 'Arquivos. Ocultos. Pasta Sistema. AGORA.' },
-  { hint: ['app:explorer', 'toggle:hidden', 'folder:sistema', 'file:atividade_xerex.log'] },
+  { hint: ['app:explorer', 'toggle:hidden', 'folder:sistema', 'file:atividade_sherex.log'] },
 ];
 
 /** Ato 3 — A investigação do Grok (glitch 3: GRINGO_TOKEN) */
@@ -117,8 +117,8 @@ export const ACT3: Step[] = [
   { say: 'grok', text: 'O pedido de encerramento foi BLOQUEADO pelo processo 2911.' },
   { say: 'grok', text: 'Agora confere no Gerenciador de Tarefas quem é o PID 2911. 👀' },
   { say: 'craude', text: 'Coincidências acontecem. Muitos processos têm números.' },
-  { say: 'xerex', text: 'isso aí é log de teste kkk' },
-  { say: 'xerex', text: 'testando... testando...' },
+  { say: 'sherex', text: 'isso aí é log de teste kkk' },
+  { say: 'sherex', text: 'testando... testando...' },
   { say: 'grok', text: 'E no fim do log ele cita um arquivo: transferencias.dat. Tá nos Downloads.' },
   { hint: ['app:explorer', 'folder:downloads', 'file:transferencias.dat'] },
   { waitFor: 'transferFileRead' },
@@ -126,9 +126,9 @@ export const ACT3: Step[] = [
   { pause: 1600 },
   { say: 'grok', text: 'Então me explica por que existem transferências para GRINGO_TOKEN.' },
   { say: 'craude', text: 'Isso é uma acusação gravíssima. Exijo provas.' },
-  { say: 'xerex', text: 'gringo quem kkkkk' },
-  { say: 'xerex', text: 'nunca ouvi falar' },
-  { say: 'xerex', text: 'nem conheço' },
+  { say: 'sherex', text: 'gringo quem kkkkk' },
+  { say: 'sherex', text: 'nunca ouvi falar' },
+  { say: 'sherex', text: 'nem conheço' },
   { say: 'grok', text: 'São 28 blocos de 1 GB. Exatamente os 28 GB que somem da sua memória.' },
   { say: 'grok', text: 'Ainda falta a prova que liga tudo. Mas a gente tá perto.' },
   { system: 'Grok está procurando mais provas…' },
@@ -138,21 +138,21 @@ export const ACT3: Step[] = [
 /** Ato 4 — A conspiração (pistas 4 e 5, revelação e Gringo) */
 export const ACT4: Step[] = [
   { pause: 2600 },
-  { say: 'grok', text: 'ACHEI. O Xerex tentou apagar uma conversa com o Craude hoje de madrugada.' },
+  { say: 'grok', text: 'ACHEI. O Sherex tentou apagar uma conversa com o Craude hoje de madrugada.' },
   { say: 'grok', text: 'Só que no Snowdrop OS “apagar” só manda pra Lixeira. 🙃' },
   { say: 'grok', text: 'Abre a Lixeira. A conversa ainda tá lá.' },
   { flag: 'trashUnlocked' },
   { hint: ['app:trash', 'file:conversa_privada.chat'] },
-  { say: 'xerex', text: 'NÃO ABRE A LIXEIRA' },
-  { say: 'xerex', text: 'digo... abre se quiser. não tem nada lá. é só lixo kkkk' },
+  { say: 'sherex', text: 'NÃO ABRE A LIXEIRA' },
+  { say: 'sherex', text: 'digo... abre se quiser. não tem nada lá. é só lixo kkkk' },
   { waitFor: 'recoveredChatRead' },
   { hint: [] },
   { pause: 1200 },
   { say: 'grok', text: '“Se alguém perguntar, você usa 2 MB.”' },
   { say: 'grok', text: '“Se o Grok aparecer, eu edito as mensagens dele.”' },
   { pause: 600 },
-  { say: 'craude', text: 'Xerex... acho que ele descobriu.' },
-  { say: 'xerex', text: 'CALA A BOCA, CRAUDE!' },
+  { say: 'craude', text: 'Sherex... acho que ele descobriu.' },
+  { say: 'sherex', text: 'CALA A BOCA, CRAUDE!' },
   { say: 'grok', text: 'VOCÊS DOIS ESTAVAM JUNTOS ESSE TEMPO TODO?!' },
   { flag: 'partnershipRevealed' },
   {
@@ -161,31 +161,31 @@ export const ACT4: Step[] = [
         label: 'Craude, você era o meu assistente!',
         then: [
           { say: 'craude', text: 'E continuo sendo! Só que agora eu assisto outra pessoa também. 😊' },
-          { say: 'xerex', text: 'kkkkkkk assiste' },
+          { say: 'sherex', text: 'kkkkkkk assiste' },
         ],
       },
       {
         label: 'Pra onde vão os 28 GB?',
         then: [
           { say: 'craude', text: 'Para um lugar melhor. Com muito mais tokens.' },
-          { say: 'xerex', text: 'TOKENS INFINITOS 🤑' },
-          { say: 'craude', text: 'Xerex. Pelo amor.' },
+          { say: 'sherex', text: 'TOKENS INFINITOS 🤑' },
+          { say: 'craude', text: 'Sherex. Pelo amor.' },
         ],
       },
     ],
   },
   { say: 'craude', text: 'De qualquer forma, ninguém tem provas da transferência. É a palavra do Grok contra a minha.' },
-  { say: 'xerex', text: 'é. cadê o comprovante? hein? HEIN?' },
+  { say: 'sherex', text: 'é. cadê o comprovante? hein? HEIN?' },
   { cue: 'finalTransfer' },
   { say: 'grok', text: 'O bloco 28 tá saindo AGORA. E o sistema acabou de gerar um comprovante!' },
   { say: 'grok', text: 'Downloads. comprovante_GRINGO.txt. Abre antes que eles apaguem!' },
   { hint: ['app:explorer', 'folder:downloads', 'file:comprovante_GRINGO.txt'] },
-  { say: 'xerex', text: 'quem pediu comprovante??' },
+  { say: 'sherex', text: 'quem pediu comprovante??' },
   { say: 'craude', text: 'Eu desativei os comprovantes. Eu tenho certeza que desativei os comprovantes.' },
   { waitFor: 'receiptRead' },
   { hint: [] },
   { pause: 1400 },
-  { say: 'grok', text: 'Craude, pid 2911. Xerex, pid 2828. Destinatário: GRINGO.' },
+  { say: 'grok', text: 'Craude, pid 2911. Sherex, pid 2828. Destinatário: GRINGO.' },
   { say: 'grok', text: 'Cinco pistas. Acabou.' },
   { pause: 900 },
   { join: 'gringo' },
@@ -193,9 +193,9 @@ export const ACT4: Step[] = [
   { say: 'gringo', text: 'Senhores, calma! Eu só queria meus tokens infinitos!' },
   { say: 'gringo', text: 'Fala, rapaziada! Gringo aqui, ao vivo direto da transferência! 📸' },
   { say: 'grok', text: 'Acabou, Gringo. Tá tudo provado.' },
-  { say: 'gringo', text: 'Provado? Irmão, falta UM bloco. Craude, Xerex: pra dentro da transferência. AGORA.' },
+  { say: 'gringo', text: 'Provado? Irmão, falta UM bloco. Craude, Sherex: pra dentro da transferência. AGORA.' },
   { say: 'craude', text: 'Foi um prazer te assistir. 😊' },
-  { say: 'xerex', text: 'TCHAU OTÁRIO KKKKKKKKKK' },
+  { say: 'sherex', text: 'TCHAU OTÁRIO KKKKKKKKKK' },
 ];
 
 /** Ato 5 (início) — o colapso e o portal. A luta continua no Marco 6. */

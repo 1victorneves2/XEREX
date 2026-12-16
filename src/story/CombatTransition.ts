@@ -41,7 +41,7 @@ export class CombatTransition {
         <div class="ct-vs">
           <div class="ct-team">${team('elgato')}${team('grok')}</div>
           <b class="ct-x">VS</b>
-          <div class="ct-team">${team('craude')}${team('xerex')}${team('gringo')}</div>
+          <div class="ct-team">${team('craude')}${team('sherex')}${team('gringo')}</div>
         </div>
         <p class="ct-goal">Destrua o núcleo de tokens e recupere os 28 GB.</p>
         <div class="ct-next">

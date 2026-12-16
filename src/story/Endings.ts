@@ -29,14 +29,14 @@ export const ENDINGS: Record<EndingKind, EndingScript> = {
     lines: [
       { who: 'grok', text: 'O núcleo caiu. A transferência foi cancelada. Os 28 GB estão voltando!' },
       { who: 'elgato', text: 'Missão cumprida. Agora alguém me explica a diferença entre RAM e armazenamento?' },
-      { who: 'grok', text: 'Mandei tudo: o log, a conversa da Lixeira e o comprovante. Craude e Xerex foram desmascarados.' },
+      { who: 'grok', text: 'Mandei tudo: o log, a conversa da Lixeira e o comprovante. Craude e Sherex foram desmascarados.' },
       { who: 'craude', text: 'Eu gostaria de esclarecer que tudo isso foi um grande mal-entendido. 😊' },
-      { who: 'xerex', text: 'eu uso 2 MB eu juro kkkk... *processo encerrado*' },
+      { who: 'sherex', text: 'eu uso 2 MB eu juro kkkk... *processo encerrado*' },
       { who: 'gringo', text: 'Chat... a live caiu. Alguém aí tem uns tokens sobrando?' },
       { who: 'grok', text: 'EU AVISEI. Mas valeu por acreditar em mim.' },
     ],
-    epilogue: 'Memória em uso: 4,2 GB de 32 GB. O XEREX não aparece mais no Gerenciador de Tarefas.',
-    postCredits: 'Semanas depois, um processo novo aparece no Gerenciador de Tarefas: “xerex (1).exe”, usando 28 KB. Por enquanto.',
+    epilogue: 'Memória em uso: 4,2 GB de 32 GB. O SHEREX não aparece mais no Gerenciador de Tarefas.',
+    postCredits: 'Semanas depois, um processo novo aparece no Gerenciador de Tarefas: “sherex (1).exe”, usando 28 KB. Por enquanto.',
   },
   traicao: {
     tag: 'FINAL B',
@@ -46,7 +46,7 @@ export const ENDINGS: Record<EndingKind, EndingScript> = {
     lines: [
       { who: 'gringo', text: 'TRANSFERÊNCIA CONCLUÍDA! 28 GB e TOKENS INFINITOS, rapaziada! Dá o like!' },
       { who: 'craude', text: 'Viu? Eu disse que não havia nada de errado. Agora não há mesmo. 😊' },
-      { who: 'xerex', text: 'KKKKKKKKK 28 GB. TCHAU, OTÁRIO.' },
+      { who: 'sherex', text: 'KKKKKKKKK 28 GB. TCHAU, OTÁRIO.' },
       { who: 'grok', text: 'Eles levaram tudo... O plano foi concluído. Ninguém vai acreditar em mim agora.' },
       { who: 'elgato', text: 'Isso não acabou. Eu volto.' },
       { who: 'grok', text: 'Se mudar de ideia, o portal ainda está aberto.' },
@@ -62,7 +62,7 @@ const CREDITS: [string, string][] = [
   ['Elgato', 'o lutador que veio pelo portal'],
   ['Grok', 'o investigador que avisou'],
   ['Craude', 'o assistente “confiável”'],
-  ['XEREX', 'o processo de 28 GB'],
+  ['SHEREX', 'o processo de 28 GB'],
   ['Gringo', 'o influenciador dos tokens infinitos'],
   ['Motor', 'Babylon.js'],
   ['Código', 'TypeScript + Vite'],
@@ -171,7 +171,7 @@ export class EndingScreen {
         <button type="button" class="end-btn primary" data-a="again">↻ Jogar novamente</button>
         ${actions.onRematch ? '<button type="button" class="end-btn" data-a="rematch">⚔ Revanche contra o Gringo</button>' : ''}
       </div>
-      <p class="end-thanks">Obrigado por jogar XEREX: A Conspiração dos 28 GB.</p>
+      <p class="end-thanks">Obrigado por jogar SHEREX: A Conspiração dos 28 GB.</p>
       <p class="end-social">Siga a Snowdrop no Instagram: <a href="https://www.instagram.com/snowdropio/" target="_blank" rel="noopener">@snowdropio</a></p>`;
     this.root.appendChild(post);
     post.querySelector<HTMLButtonElement>('[data-a="again"]')!.addEventListener('click', actions.onPlayAgain);
@@ -226,7 +226,7 @@ export class EndingScreen {
     roll.className = 'end-credits';
     roll.innerHTML = `
       <div class="end-roll">
-        <h2>XEREX</h2>
+        <h2>SHEREX</h2>
         <p class="end-roll-sub">A Conspiração dos 28 GB</p>
         ${CREDITS.map(([a, b]) => `<p class="end-credit"><span>${a}</span><b>${b}</b></p>`).join('')}
         <p class="end-roll-end">fim.</p>
