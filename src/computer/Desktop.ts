@@ -27,7 +27,9 @@ export interface DesktopHooks {
   onOpenFile: (file: FSFile) => void;
 }
 
-type AppId = 'taskmanager' | 'explorer' | 'messenger';
+type AppId = 'taskmanager' | 'explorer' | 'messenger' | 'trash';
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Área de trabalho do sistema fictício "Snowdrop OS": ícones, alerta de
@@ -46,6 +48,12 @@ export class Desktop {
   private toasts!: HTMLDivElement;
   private evidenceBtn!: HTMLButtonElement;
   private clockEl!: HTMLSpanElement;
+  private memEl!: HTMLSpanElement;
+  private exitBtn!: HTMLButtonElement;
+  private transfer: { win: OSWindow; bar: HTMLElement; label: HTMLElement } | null = null;
+  private collapseTimer = 0;
+  /** Durante o colapso o jogador não pode sair do computador. */
+  locked = false;
   private clockTimer = 0;
   private minutes = 3 * 60 + 17; // 03:17 da madrugada
 
@@ -70,7 +78,8 @@ export class Desktop {
     deps.chat.onChange(() => this.paintBadges());
     deps.chat.onMessage((m) => this.onChatMessage(m.from));
     deps.evidence.onCollect((id) => this.onEvidence(id));
-    deps.story.waitFor('activityLogRead').then(() => this.explorer?.refresh());
+    // Arquivos liberados pela história aparecem na hora
+    deps.story.onSet(() => this.explorer?.refresh());
     this.paintHints();
     this.paintBadges();
     this.paintEvidence();
@@ -104,7 +113,7 @@ export class Desktop {
     add('taskmanager', '▤', 'Gerenciador de Tarefas', () => this.openTaskManager());
     add('explorer', '🗂', 'Arquivos', () => this.openExplorer());
     add('messenger', '💬', 'Mensagens', () => this.openMessenger());
-    add(null, '🗑', 'Lixeira', () => this.messageBox('Lixeira', 'A lixeira está vazia.'));
+    add('trash', '🗑', 'Lixeira', () => this.openTrash());
     this.area.appendChild(icons);
   }
 
@@ -123,8 +132,9 @@ export class Desktop {
 
     const mem = document.createElement('span');
     mem.className = 'os-tray-mem';
-    mem.innerHTML = `<span class="os-tray-bar"><span style="width:${(30.1 / TOTAL_MEMORY_GB) * 100}%"></span></span> 30.1 / ${TOTAL_MEMORY_GB} GB`;
     mem.title = 'Memória em uso';
+    this.memEl = mem;
+    this.setMemory(30.1);
 
     this.clockEl = document.createElement('span');
     this.clockEl.className = 'os-clock';
@@ -133,7 +143,10 @@ export class Desktop {
     exit.type = 'button';
     exit.className = 'os-btn os-exit';
     exit.textContent = '⏻ Sair do computador';
-    exit.addEventListener('click', () => this.hooks.onExit());
+    exit.addEventListener('click', () => {
+      if (!this.locked) this.hooks.onExit();
+    });
+    this.exitBtn = exit;
 
     const spacer = document.createElement('span');
     spacer.className = 'os-spacer';
@@ -148,6 +161,13 @@ export class Desktop {
     n.addEventListener('click', () => this.openTaskManager());
     this.el.appendChild(n);
     this.notice = n;
+  }
+
+  /** Atualiza o indicador de memória da barra de tarefas. */
+  private setMemory(gb: number): void {
+    const pct = Math.min(100, (gb / TOTAL_MEMORY_GB) * 100);
+    this.memEl.innerHTML = `<span class="os-tray-bar"><span style="width:${pct}%"></span></span> ${gb.toFixed(1)} / ${TOTAL_MEMORY_GB} GB`;
+    this.memEl.classList.toggle('critical', gb >= 31.5);
   }
 
   private tickClock(): void {
@@ -202,6 +222,13 @@ export class Desktop {
       onOpenFile: (file) => this.hooks.onOpenFile(file),
       onClose: () => (this.explorer = null),
     });
+  }
+
+  /** Lixeira: abre o app Arquivos direto na pasta Lixeira. */
+  openTrash(): void {
+    this.deps.hints.remove('app:trash');
+    this.openExplorer();
+    this.explorer?.goTo('lixeira');
   }
 
   openMessenger(): void {
@@ -265,6 +292,93 @@ export class Desktop {
     this.hooks.onWorldGlitch(1500);
     await triggerGlitch(this.el, 1500);
     flash.remove();
+  }
+
+  // ---------- Ato 4 e 5: transferência final, colapso e portal ----------
+
+  /** O bloco 28 começa a sair; o sistema gera o comprovante em Downloads. */
+  async finalTransfer(): Promise<void> {
+    Sfx.alarm();
+    this.hooks.onWorldGlitch(600);
+    const w = new OSWindow(this.area, {
+      title: 'Transferência em andamento',
+      icon: '⇪',
+      width: 360,
+      x: Math.max(20, this.area.clientWidth - 400),
+      y: Math.max(40, this.area.clientHeight - 230),
+    });
+    w.el.classList.add('os-transfer');
+    w.body.innerHTML = `
+      <div class="tr-route"><b style="color:#ff9a4d">Craude</b> + <b style="color:#ff4d6d">XEREX</b> → <b style="color:#ffd34d">GRINGO_TOKEN</b></div>
+      <div class="tr-bar"><span></span></div>
+      <div class="tr-label"></div>`;
+    this.transfer = { win: w, bar: w.body.querySelector('.tr-bar span')!, label: w.body.querySelector('.tr-label')! };
+    this.setTransfer(27 / 28, 'bloco 28/28 · enviando…');
+    await sleep(1500);
+    this.deps.story.set('receiptAvailable');
+    Sfx.message();
+    this.toast('🧾 Comprovante gerado', 'comprovante_GRINGO.txt foi salvo em Downloads.', '#ffd34d', () => {
+      this.openExplorer();
+      this.explorer?.goTo('downloads');
+    });
+  }
+
+  private setTransfer(fraction: number, label: string): void {
+    if (!this.transfer) return;
+    this.transfer.bar.style.width = `${(fraction * 100).toFixed(1)}%`;
+    this.transfer.label.textContent = `${label}  ${(fraction * 100).toFixed(0)}%`;
+  }
+
+  /**
+   * Os vilões fogem para dentro da transferência: a memória enche, as janelas
+   * desabam e o RGB fica em alarme. A conversa com o Grok continua por cima.
+   */
+  async collapse(): Promise<void> {
+    this.locked = true;
+    this.exitBtn.disabled = true;
+    this.exitBtn.textContent = '⏻ Sistema travado';
+    this.deps.hints.set([]);
+    this.openMessenger();
+    this.messenger?.element.classList.add('os-survivor');
+    Sfx.alarm();
+    this.el.classList.add('collapsing');
+    this.hooks.onWorldGlitch(1400);
+    void triggerGlitch(this.el, 1400);
+
+    // Memória subindo até o limite e a transferência quase no fim
+    let gb = 30.1;
+    let frac = 27 / 28;
+    window.clearInterval(this.collapseTimer);
+    this.collapseTimer = window.setInterval(() => {
+      gb = Math.min(TOTAL_MEMORY_GB, gb + 0.07);
+      frac = Math.min(0.995, frac + 0.0012);
+      this.setMemory(gb);
+      this.setTransfer(frac, 'bloco 28/28 · GRINGO puxando a memória');
+      if (Math.random() < 0.06) {
+        this.hooks.onWorldGlitch(350);
+        void triggerGlitch(this.el, 350, Math.random() < 0.5);
+      }
+    }, 120);
+
+    // As janelas (menos as Mensagens) desabam
+    this.area.querySelectorAll<HTMLElement>('.os-window:not(.os-survivor)').forEach((w, i) => {
+      w.style.setProperty('--fall-delay', `${0.4 + i * 0.25}s`);
+      w.style.setProperty('--fall-rot', `${(Math.random() * 2 - 1) * 24}deg`);
+      w.classList.add('falling');
+    });
+    await sleep(1800);
+  }
+
+  /** Grok abre o portal: um vórtice toma a tela até ficar tudo branco. */
+  async portal(): Promise<void> {
+    const p = document.createElement('div');
+    p.className = 'os-portal';
+    p.innerHTML = '<div class="os-portal-ring"></div><div class="os-portal-ring r2"></div><div class="os-portal-ring r3"></div><div class="os-portal-core"></div>';
+    this.el.appendChild(p);
+    Sfx.portal();
+    this.hooks.onWorldGlitch(2600);
+    await sleep(2600);
+    window.clearInterval(this.collapseTimer);
   }
 
   private onChatMessage(from: string): void {

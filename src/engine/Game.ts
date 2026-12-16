@@ -15,8 +15,10 @@ import { Chat } from '../story/Chat';
 import { EvidenceLog } from '../story/Evidence';
 import { StoryFlow } from '../story/StoryFlow';
 import { Hints } from '../computer/Hints';
+import { CombatTransition } from '../story/CombatTransition';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-type GameMode = 'explore' | 'computer' | 'transition';
+type GameMode = 'explore' | 'computer' | 'transition' | 'cutscene';
 
 /**
  * Ponto central do jogo: cria engine, cena, mundo, jogador, interação, HUD
@@ -39,6 +41,9 @@ export class Game {
   readonly hints = new Hints();
   private mode: GameMode = 'explore';
   private alarmTimer = 0;
+  /** No colapso o alarme do quarto fica ligado direto. */
+  private alarmLocked = false;
+  readonly transition: CombatTransition;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
@@ -63,7 +68,11 @@ export class Game {
         },
       },
     );
-    new StoryFlow(this.bus, this.story, this.chat, this.evidence, this.hints, this.computerUI);
+    this.transition = new CombatTransition(uiRoot, this.bus);
+    new StoryFlow(this.bus, this.story, this.chat, this.evidence, this.hints, this.computerUI, {
+      onCollapse: () => this.onCollapse(),
+      onPortal: () => this.enterPortal(),
+    });
 
     // Mensagem chegando com o jogador longe do computador
     this.chat.onMessage(() => {
@@ -87,7 +96,7 @@ export class Game {
     // Esc fecha o computador (o navegador não permite retravar o mouse pelo Esc,
     // então a tela de pausa aparece e um clique retoma o jogo).
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Escape' && this.mode === 'computer') void this.closeComputer(false);
+      if (e.code === 'Escape' && this.mode === 'computer' && !this.computerUI.desktop.locked) void this.closeComputer(false);
     });
 
     window.addEventListener('resize', () => this.engine.resize());
@@ -98,7 +107,30 @@ export class Game {
     this.computer.glitch(ms);
     this.rgb.alarm = true;
     window.clearTimeout(this.alarmTimer);
-    this.alarmTimer = window.setTimeout(() => (this.rgb.alarm = false), ms);
+    this.alarmTimer = window.setTimeout(() => (this.rgb.alarm = this.alarmLocked), ms);
+  }
+
+  /** Ato 5: o sistema desaba. O quarto inteiro entra em alarme. */
+  private onCollapse(): void {
+    this.alarmLocked = true;
+    this.rgb.alarm = true;
+    this.computer.drawCollapseScreen();
+  }
+
+  /** Grok abriu o portal: a câmera é puxada para dentro do monitor. */
+  private async enterPortal(): Promise<void> {
+    this.mode = 'cutscene';
+    this.alarmLocked = false;
+    this.rgb.alarm = false;
+    this.computer.drawPortalScreen();
+    this.computerUI.close();
+    const target = this.computer.screenCenter;
+    const into = target.add(new Vector3(0, 0, -0.04));
+    const flight = this.player.flyTo(into, target.add(new Vector3(0, 0, 1)), 1700);
+    await new Promise((r) => setTimeout(r, 1000));
+    await this.transition.whiteout();
+    await flight;
+    await this.transition.showTitleCard();
   }
 
   start(): void {

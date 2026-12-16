@@ -35,6 +35,8 @@ export class Computer {
   private screenLight: PointLight;
   private t = 0;
   private glitchUntil = 0;
+  /** Multiplicador da luz da tela (o portal faz o monitor brilhar forte). */
+  private boost = 1;
 
   constructor(scene: Scene, rgb: RgbController, deskPosition: Vector3, deskHeight = 0.76) {
     this.root = new TransformNode('computer', scene);
@@ -124,7 +126,7 @@ export class Computer {
       this.t += scene.getEngine().getDeltaTime() / 1000;
       const glitching = performance.now() < this.glitchUntil;
       const flicker = Math.sin(this.t * 2.1) * 0.05 + (Math.random() < (glitching ? 0.5 : 0.01) ? -0.6 : 0);
-      this.screenLight.intensity = 1.3 + flicker;
+      this.screenLight.intensity = (1.3 + flicker) * this.boost;
       screen.isVisible = !glitching || Math.random() > 0.3;
     });
   }
@@ -152,6 +154,42 @@ export class Computer {
     ctx.fillStyle = '#ff9aac';
     ctx.fillText('não foi possível finalizar o processo — acesso negado', w / 2, h - 50);
     this.screenTexture.update();
+  }
+
+  /** Tela do colapso: memória cheia e transferência para o Gringo. */
+  drawCollapseScreen(): void {
+    const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
+    const { width: w, height: h } = this.screenTexture.getSize();
+    ctx.fillStyle = '#0d0208';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,77,109' : '255,211,77'},${0.08 + Math.random() * 0.2})`;
+      ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 14);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd34d';
+    ctx.font = 'bold 72px monospace';
+    ctx.fillText('GRINGO_TOKEN', w / 2, h / 2 - 20);
+    ctx.fillStyle = '#ff4d6d';
+    ctx.font = 'bold 40px monospace';
+    ctx.fillText('32.0 / 32 GB — SISTEMA EM COLAPSO', w / 2, h / 2 + 50);
+    this.screenTexture.update();
+  }
+
+  /** Tela do portal: vórtice ciano/roxo e luz intensa no quarto. */
+  drawPortalScreen(): void {
+    const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
+    const { width: w, height: h } = this.screenTexture.getSize();
+    const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.6);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.2, '#bff4ff');
+    g.addColorStop(0.45, '#5ad8ff');
+    g.addColorStop(0.75, '#7a3cff');
+    g.addColorStop(1, '#0a0420');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    this.screenTexture.update();
+    this.boost = 3.2;
   }
 
   /** Tela de espera (sessão bloqueada). */

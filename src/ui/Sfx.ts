@@ -68,6 +68,15 @@ export const Sfx = {
     setTimeout(() => tone(990, 0.12, 'triangle', 0.06), 110);
     setTimeout(() => tone(1320, 0.25, 'triangle', 0.05), 220);
   },
+  alarm: () => {
+    for (let i = 0; i < 3; i++) setTimeout(() => tone(980, 0.16, 'square', 0.045, 620), i * 260);
+  },
+  portal: () => {
+    tone(110, 2.4, 'sawtooth', 0.05, 880);
+    tone(55, 2.6, 'sine', 0.08, 440);
+    setTimeout(() => noise(1.2, 0.08), 900);
+    setTimeout(() => tone(1760, 0.8, 'sine', 0.04), 2100);
+  },
   glitch: () => {
     noise(0.45, 0.12);
     tone(90, 0.4, 'sawtooth', 0.05, 40);
