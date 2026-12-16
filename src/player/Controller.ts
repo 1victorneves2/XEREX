@@ -59,15 +59,84 @@ export class PlayerController {
   setEnabled(value: boolean): void {
     if (value === this.enabled) return;
     this.enabled = value;
-    if (value) this.camera.attachControl(this.canvas, true);
+    if (value) {
+      this.camera.attachControl(this.canvas, true);
+      this.focusCanvas();
+    }
     else this.camera.detachControl();
+  }
+
+  // ---------- Vista fixa (computador, cutscenes) ----------
+
+  private savedView: { pos: Vector3; rot: Vector3 } | null = null;
+
+  /**
+   * Leva a câmera suavemente até `pos` olhando para `lookAt` e trava o controle.
+   * A posição anterior é guardada para `leaveFixedView`.
+   */
+  enterFixedView(pos: Vector3, lookAt: Vector3, ms = 650): Promise<void> {
+    const cam = this.camera;
+    this.savedView = { pos: cam.position.clone(), rot: cam.rotation.clone() };
+    this.setEnabled(false);
+    cam.applyGravity = false;
+    cam.checkCollisions = false;
+    return this.animateTo(pos, rotationFor(pos, lookAt), ms);
+  }
+
+  /** Volta para a posição guardada e devolve o controle ao jogador. */
+  async leaveFixedView(ms = 500): Promise<void> {
+    const cam = this.camera;
+    if (this.savedView) await this.animateTo(this.savedView.pos, this.savedView.rot, ms);
+    this.savedView = null;
+    cam.applyGravity = true;
+    cam.checkCollisions = true;
+    this.setEnabled(true);
+  }
+
+  releasePointerLock(): void {
+    if (this.isPointerLocked) document.exitPointerLock();
+  }
+
+  private animateTo(toPos: Vector3, toRot: Vector3, ms: number): Promise<void> {
+    const cam = this.camera;
+    const fromPos = cam.position.clone();
+    const fromRot = cam.rotation.clone();
+    // Gira pelo menor caminho no eixo Y
+    const full = Math.PI * 2;
+    const dYaw = ((((toRot.y - fromRot.y + Math.PI) % full) + full) % full) - Math.PI;
+    let t = 0;
+    return new Promise((resolve) => {
+      const obs = this.scene.onBeforeRenderObservable.add(() => {
+        t += this.scene.getEngine().getDeltaTime() / ms;
+        const k = Math.min(1, t);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // easeInOutQuad
+        Vector3.LerpToRef(fromPos, toPos, e, cam.position);
+        cam.rotation.set(
+          fromRot.x + (toRot.x - fromRot.x) * e,
+          fromRot.y + dYaw * e,
+          fromRot.z + (toRot.z - fromRot.z) * e,
+        );
+        cam.cameraDirection.setAll(0);
+        cam.cameraRotation.setAll(0);
+        if (k >= 1) {
+          this.scene.onBeforeRenderObservable.remove(obs);
+          resolve();
+        }
+      });
+    });
   }
 
   get isPointerLocked(): boolean {
     return document.pointerLockElement === this.canvas;
   }
 
+  /** O Babylon só recebe o teclado com o canvas em foco (cliques em menus tiram o foco). */
+  focusCanvas(): void {
+    this.canvas.focus({ preventScroll: true });
+  }
+
   requestPointerLock(): void {
+    this.focusCanvas();
     if (!this.isPointerLocked) this.canvas.requestPointerLock?.();
   }
 
@@ -85,4 +154,10 @@ export class PlayerController {
       if (mouse) mouse.buttons = this.isPointerLocked ? [0, 1, 2] : [];
     });
   }
+}
+
+/** Rotação (pitch, yaw) de uma câmera em `pos` olhando para `lookAt`. */
+function rotationFor(pos: Vector3, lookAt: Vector3): Vector3 {
+  const dir = lookAt.subtract(pos).normalize();
+  return new Vector3(-Math.asin(dir.y), Math.atan2(dir.x, dir.z), 0);
 }

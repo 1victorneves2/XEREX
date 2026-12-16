@@ -5,22 +5,27 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { PALETTE } from '../engine/Scene';
 
 /**
  * Computador físico sobre a mesa: monitor, gabinete, teclado e mouse.
- * A tela usa uma DynamicTexture — no Marco 3 ela será substituída/estendida
- * pelo desktop fictício e pelo gerenciador de tarefas (ver Desktop.ts / TaskManager.ts).
+ * A tela 3D usa uma DynamicTexture. Ao interagir, a câmera se aproxima e a
+ * interface do sistema fictício abre em HTML (ui/ComputerUI.ts + computer/Desktop.ts).
  */
 export class Computer {
   readonly root: TransformNode;
   /** Malhas que o jogador pode mirar para interagir. */
   readonly interactMeshes: Mesh[] = [];
   readonly screenTexture: DynamicTexture;
+  /** Centro da tela, em coordenadas do mundo. */
+  readonly screenCenter: Vector3;
+  /** Onde a câmera fica quando o jogador usa o computador. */
+  readonly viewPoint: Vector3;
   private screenLight: PointLight;
   private t = 0;
+  private glitchUntil = 0;
 
   constructor(scene: Scene, deskPosition: Vector3, deskHeight = 0.76) {
     this.root = new TransformNode('computer', scene);
@@ -63,6 +68,8 @@ export class Computer {
     screen.parent = this.root;
     screen.position.set(0, 0.43, mz - 0.021);
     this.drawIdleScreen();
+    this.screenCenter = this.root.position.add(screen.position);
+    this.viewPoint = this.screenCenter.add(new Vector3(0, 0.02, -0.62));
 
     // Gabinete ao lado do monitor, com LEDs
     const tower = box('pc_tower', 0.2, 0.45, 0.42, 0.62, 0.225, 0.05, plastic);
@@ -86,12 +93,39 @@ export class Computer {
     // Leve cintilação da tela (vida/suspense)
     scene.onBeforeRenderObservable.add(() => {
       this.t += scene.getEngine().getDeltaTime() / 1000;
-      const flicker = Math.sin(this.t * 2.1) * 0.05 + (Math.random() < 0.01 ? -0.25 : 0);
+      const glitching = performance.now() < this.glitchUntil;
+      const flicker = Math.sin(this.t * 2.1) * 0.05 + (Math.random() < (glitching ? 0.5 : 0.01) ? -0.6 : 0);
       this.screenLight.intensity = 1.3 + flicker;
+      screen.isVisible = !glitching || Math.random() > 0.3;
     });
   }
 
-  /** Tela de espera: placeholder até o sistema operacional fictício (Marco 3). */
+  /** Faz a tela 3D e a luz dela piscarem por alguns instantes. */
+  glitch(ms = 900): void {
+    this.glitchUntil = performance.now() + ms;
+  }
+
+  /** Tela de alerta, exibida depois que o XEREX se recusa a ser encerrado. */
+  drawAlertScreen(): void {
+    const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
+    const { width: w, height: h } = this.screenTexture.getSize();
+    ctx.fillStyle = '#12040a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,60,90,0.05)';
+    for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff4d6d';
+    ctx.font = 'bold 96px monospace';
+    ctx.fillText('XEREX', w / 2, h / 2 - 30);
+    ctx.font = 'bold 44px monospace';
+    ctx.fillText('28.0 GB', w / 2, h / 2 + 40);
+    ctx.font = '26px monospace';
+    ctx.fillStyle = '#ff9aac';
+    ctx.fillText('não foi possível finalizar o processo — acesso negado', w / 2, h - 50);
+    this.screenTexture.update();
+  }
+
+  /** Tela de espera (sessão bloqueada). */
   drawIdleScreen(): void {
     const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
     const { width: w, height: h } = this.screenTexture.getSize();
@@ -112,7 +146,7 @@ export class Computer {
     ctx.fillText('sessão bloqueada — pressione E', w / 2, h / 2 + 50);
     ctx.font = '22px monospace';
     ctx.fillStyle = '#3b6d8c';
-    ctx.fillText('memória em uso: 28.0 GB / 32 GB', w / 2, h - 40);
+    ctx.fillText('memória em uso: 30.1 GB / 32 GB', w / 2, h - 40);
     this.screenTexture.update();
   }
 }

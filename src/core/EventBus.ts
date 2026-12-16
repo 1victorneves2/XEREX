@@ -3,6 +3,8 @@
  * Permite que sistemas (interação, computador, história, HUD) conversem
  * sem depender diretamente uns dos outros.
  */
+import type { StoryFlag } from '../story/StoryState';
+
 export interface GameEvents {
   /** O jogador interagiu com algo. `id` identifica o objeto. */
   interact: { id: string };
@@ -12,6 +14,11 @@ export interface GameEvents {
   'pointer:locked': void;
   /** O jogador liberou o mouse (Esc). */
   'pointer:released': void;
+  /** A interface do computador foi aberta / fechada. */
+  'computer:open': void;
+  'computer:close': void;
+  /** Uma etapa da história foi alcançada (ver StoryState). */
+  'story:flag': { flag: StoryFlag };
 }
 
 type Handler<T> = (payload: T) => void;
