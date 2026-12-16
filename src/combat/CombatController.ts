@@ -34,6 +34,22 @@ export interface CombatOptions {
   phases?: Phase[];
   /** Jogar desde o início da campanha. */
   onRestartCampaign: () => void;
+  /** Leva a luta ao final da história (Justiça na vitória, Traição na derrota). */
+  onEnding?: (kind: EndingKind, stats: CombatStats) => void;
+}
+
+export type EndingKind = 'justica' | 'traicao';
+
+/** Números da batalha mostrados no final. */
+export interface CombatStats {
+  /** Segundos de luta (somando as fases e as tentativas). */
+  time: number;
+  /** Quantas vezes o jogador tentou de novo. */
+  retries: number;
+  /** Fases vencidas. */
+  phasesWon: number;
+  /** Fases jogadas nesta luta (a Revanche começa direto no Gringo). */
+  phasesTotal: number;
 }
 
 /**
@@ -49,6 +65,10 @@ export class CombatController implements CombatWorld {
   readonly fighters: Fighter[] = [];
   private projectiles: Projectile[] = [];
   time = 0;
+  private totalTime = 0;
+  private retries = 0;
+  private phasesWon = 0;
+  private startIndex = 0;
   private stopTime = 0;
   private enemyTurn = 0;
   private paused = false;
@@ -171,9 +191,11 @@ export class CombatController implements CombatWorld {
   async advance(): Promise<void> {
     const next = this.phases[this.phaseIndex + 1];
     if (!next) return;
+    this.phasesWon++;
     this.hud.hideOverlay();
     this.frozen = true;
-    for (const e of this.phase?.enemies ?? []) if (this.fighters.includes(e)) this.removeFighter(e);
+    // Remove todos os vilões que sobraram (inclusive cópias do Craude), vivos ou caídos
+    for (const f of [...this.fighters]) if (f.team !== 'hero') this.removeFighter(f);
     this.projectiles.forEach((p) => p.dispose());
     this.projectiles = [];
     this.phaseIndex++;
@@ -198,6 +220,7 @@ export class CombatController implements CombatWorld {
   /** Começa direto numa fase (atalho de teste ?arena=gringo). */
   skipTo(index: number): void {
     this.phaseIndex = Math.max(0, Math.min(this.phases.length - 1, index));
+    this.startIndex = this.phaseIndex;
     this.phase = this.phases[this.phaseIndex] ?? null;
   }
 
@@ -222,7 +245,8 @@ export class CombatController implements CombatWorld {
 
   private tick(dt: number): void {
     this.input.update(dt);
-    if (this.input.pressed('pause') && !this.ended) this.togglePause();
+    // Sem pausa durante as cenas (introdução, troca de fase, núcleo caindo): só na luta
+    if (this.input.pressed('pause') && !this.ended && (!this.frozen || this.paused)) this.togglePause();
     this.hud.update(this.paused ? 0 : dt, this.heroStatus());
     if (this.paused) return;
     this.effects.update(dt);
@@ -236,6 +260,7 @@ export class CombatController implements CombatWorld {
       return;
     }
     this.time += dt;
+    this.totalTime += dt;
     this.enemyTurn -= dt;
 
     for (const f of [...this.fighters]) f.update(dt, this);
@@ -288,10 +313,15 @@ export class CombatController implements CombatWorld {
     this.ended = true;
     this.frozen = true;
     if (!this.player.alive) {
-      this.hud.showResult('lose', 'DERROTA', 'O Gringo está quase conseguindo os 28 GB. O Grok ainda segura o portal aberto: tente de novo!', [
-        { label: '↻ Tentar de novo', primary: true, run: () => this.retry() },
-        { label: 'Voltar ao início', run: () => this.opts.onRestartCampaign() },
-      ]);
+      const actions = [{ label: '↻ Tentar de novo', primary: true, run: () => this.retry() }];
+      if (this.opts.onEnding && this.phase) actions.push({ label: 'Desistir (final Traição)', primary: false, run: () => this.endGame('traicao') });
+      else actions.push({ label: 'Voltar ao início', primary: false, run: () => this.opts.onRestartCampaign() });
+      this.hud.showResult(
+        'lose',
+        'DERROTA',
+        'O Gringo está quase conseguindo os 28 GB. O Grok ainda segura o portal aberto: tente de novo! Se desistir, a transferência termina.',
+        actions,
+      );
     } else {
       this.phase?.onVictory(this);
     }
@@ -299,6 +329,7 @@ export class CombatController implements CombatWorld {
 
   /** Recomeça a fase atual sem reiniciar a campanha. */
   retry(): void {
+    this.retries++;
     this.hud.hideOverlay();
     this.projectiles.forEach((p) => p.dispose());
     this.projectiles = [];
@@ -341,5 +372,31 @@ export class CombatController implements CombatWorld {
 
   restartCampaign(): void {
     this.opts.onRestartCampaign();
+  }
+
+  get stats(): CombatStats {
+    return { time: this.totalTime, retries: this.retries, phasesWon: this.phasesWon + (this.ended && this.player.alive ? 1 : 0), phasesTotal: this.phases.length - this.startIndex };
+  }
+
+  /** Há um final da história conectado (fora do modo treino). */
+  get hasEnding(): boolean {
+    return !!this.opts.onEnding;
+  }
+
+  /** Encerra a batalha e segue para o final da história. */
+  endGame(kind: EndingKind): void {
+    this.hud.hideOverlay();
+    this.frozen = true;
+    this.ended = true;
+    this.opts.onEnding?.(kind, this.stats);
+  }
+
+  /** Desmonta a arena (cena, HUD e teclado) ao voltar para o quarto. */
+  dispose(): void {
+    this.paused = true;
+    this.input.dispose();
+    this.hud.dispose();
+    document.body.classList.remove('arena-glitch');
+    this.arena.scene.dispose();
   }
 }

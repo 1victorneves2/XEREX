@@ -6,7 +6,6 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /**
  * Transição da investigação para a arena digital (fim do Ato 4 → Ato 5).
  * Flash branco, cartão de título da batalha e a chamada da arena.
- * Até o Marco 6 existir, o cartão termina com "Continua…" e a opção de jogar de novo.
  */
 export class CombatTransition {
   private root: HTMLDivElement;
@@ -23,6 +22,12 @@ export class CombatTransition {
   async whiteout(): Promise<void> {
     this.root.classList.add('white');
     await sleep(900);
+  }
+
+  /** Tira o branco da tela (volta do flash). */
+  clear(): void {
+    this.root.className = 'ct';
+    this.root.innerHTML = '';
   }
 
   /** Cartão da batalha com os controles. Ao confirmar, a arena começa (`arena:enter`). */

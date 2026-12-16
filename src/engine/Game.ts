@@ -20,6 +20,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CombatController } from '../combat/CombatController';
 import { DuoBossPhase } from '../combat/phases/DuoBossPhase';
 import { GringoBossPhase } from '../combat/phases/GringoBossPhase';
+import type { CombatStats, EndingKind } from '../combat/CombatController';
+import { EndingScreen } from '../story/Endings';
 
 type GameMode = 'explore' | 'computer' | 'transition' | 'cutscene';
 
@@ -50,6 +52,7 @@ export class Game {
   /** Luta em andamento (a arena substitui o quarto na tela). */
   combat: CombatController | null = null;
   private uiRoot: HTMLElement;
+  private endings: EndingScreen;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
@@ -76,6 +79,7 @@ export class Game {
       },
     );
     this.transition = new CombatTransition(uiRoot, this.bus);
+    this.endings = new EndingScreen(uiRoot);
     new StoryFlow(this.bus, this.story, this.chat, this.evidence, this.hints, this.computerUI, {
       onCollapse: () => this.onCollapse(),
       onPortal: () => this.enterPortal(),
@@ -111,8 +115,13 @@ export class Game {
     this.bus.on('arena:enter', () => this.startArena());
 
     // Atalho de teste: ?arena abre direto a luta; ?arena=treino abre sem inimigos; ?arena=gringo vai direto ao chefe
-    const arena = new URLSearchParams(location.search).get('arena');
-    if (arena !== null) {
+    const params = new URLSearchParams(location.search);
+    const arena = params.get('arena');
+    const final = params.get('final');
+    if (final === 'justica' || final === 'traicao') {
+      this.hud.setVisible(false);
+      void this.finishGame(final, null);
+    } else if (arena !== null) {
       this.mode = 'cutscene';
       this.hud.setVisible(false);
       void this.transition.showTitleCard(arena === "treino");
@@ -133,10 +142,39 @@ export class Game {
       sandbox,
       phases: sandbox ? [] : [new DuoBossPhase(), new GringoBossPhase()],
       onRestartCampaign: () => location.assign(location.pathname),
+      onEnding: sandbox ? undefined : (kind, stats) => void this.finishGame(kind, stats),
     });
     if (arenaParam === 'gringo') this.combat.skipTo(1);
     this.engine.getRenderingCanvas()?.focus();
     void this.combat.begin();
+  }
+
+  /**
+   * Fim da história: a arena some num clarão, a câmera volta ao quarto de frente
+   * para o monitor (que mostra o resultado) e a sequência final começa.
+   */
+  private async finishGame(kind: EndingKind, stats: CombatStats | null): Promise<void> {
+    this.mode = 'cutscene';
+    await this.transition.whiteout();
+    if (this.combat) {
+      this.combat.dispose();
+      this.combat = null;
+    }
+    this.player.releasePointerLock();
+    this.interaction.setActive(false);
+    this.hud.setVisible(false);
+    this.computerUI.close();
+    this.alarmLocked = kind === 'traicao';
+    this.rgb.alarm = this.alarmLocked;
+    this.computer.drawEndingScreen(kind);
+    const screen = this.computer.screenCenter;
+    await this.player.enterFixedView(screen.add(new Vector3(0, 0, -0.12)), screen, 1);
+    this.transition.clear();
+    void this.player.flyTo(this.computer.viewPoint.add(new Vector3(0, 0.18, -0.95)), screen, 5000);
+    await this.endings.play(kind, stats, {
+      onPlayAgain: () => location.assign(location.pathname),
+      onRematch: kind === 'traicao' ? () => location.assign(`${location.pathname}?arena=gringo`) : undefined,
+    });
   }
 
   /** Glitch no mundo 3D: tela pisca e todo o RGB do setup fica vermelho. */

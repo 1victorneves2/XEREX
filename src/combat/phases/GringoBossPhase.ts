@@ -150,11 +150,16 @@ export class GringoBossPhase implements Phase {
       world.showResult(
         'win',
         'OS 28 GB VOLTARAM',
-        'O Gringo caiu e o núcleo de tokens foi destruído. A memória do PC volta ao normal... mas a história ainda tem um final para ser decidido.',
-        [
-          { label: '↻ Lutar de novo', primary: true, run: () => world.retry() },
-          { label: 'Voltar ao início', run: () => world.restartCampaign() },
-        ],
+        'O Gringo caiu e o núcleo de tokens foi destruído. A transferência foi cancelada e a memória está voltando para o computador.',
+        world.hasEnding
+          ? [
+              { label: 'Continuar ▸', primary: true, run: () => world.endGame('justica') },
+              { label: '↻ Lutar de novo', run: () => world.retry() },
+            ]
+          : [
+              { label: '↻ Lutar de novo', primary: true, run: () => world.retry() },
+              { label: 'Voltar ao início', run: () => world.restartCampaign() },
+            ],
       );
     });
   }
