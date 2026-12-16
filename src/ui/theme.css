@@ -1,0 +1,116 @@
+/*
+ * Identidade visual do XEREX — tokens compartilhados por todas as telas
+ * (HUD do quarto, Snowdrop OS, transição, arena e finais).
+ *
+ * Fontes (empacotadas, funcionam offline):
+ *  - Chakra Petch → títulos e números grandes (cara de "sistema/cyber")
+ *  - Inter        → texto de interface e falas
+ *  - JetBrains Mono → dados, tabelas, código e teclas
+ */
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
+:root {
+  /* Tipografia */
+  --font-display: 'Chakra Petch', 'Inter Variable', system-ui, sans-serif;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  /* Paleta (mesmas cores dos personagens e do RGB do quarto) */
+  --c-cyan: #5ad8ff;
+  --c-violet: #c38cff;
+  --c-green: #46f08a;
+  --c-red: #ff4d6d;
+  --c-gold: #ffd34d;
+
+  --bg: #03050d;
+  --text: #e6f4ff;
+  --text-dim: #9fb4cc;
+  --text-faint: #5f7088;
+
+  /* Superfícies de vidro escuro */
+  --surface: rgba(7, 11, 24, 0.86);
+  --surface-strong: rgba(6, 9, 20, 0.96);
+  --surface-soft: rgba(255, 255, 255, 0.05);
+  --line: rgba(160, 210, 255, 0.16);
+  --line-strong: rgba(160, 210, 255, 0.32);
+
+  /* Formas */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  --blur: blur(10px);
+  --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+  /* Compatibilidade com nomes antigos */
+  --cyan: var(--c-cyan);
+  --cyan-dim: rgba(90, 216, 255, 0.35);
+}
+
+/* Teclas: um único estilo em todo o jogo */
+kbd {
+  display: inline-grid; place-items: center;
+  min-width: 1.75em; height: 1.75em; padding: 0 6px; margin-right: 4px;
+  font: 600 11px/1 var(--font-mono); color: var(--text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.28); border-bottom-width: 2px;
+  border-radius: 5px; vertical-align: middle;
+}
+
+/* Botões: base comum para todas as telas */
+.btn,
+.hud-play, .cb-btn, .ct-replay, .end-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 15px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text); cursor: pointer;
+  padding: 13px 24px; border-radius: var(--r-md);
+  background: var(--surface-soft); border: 1px solid var(--line-strong);
+  transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+.btn:hover,
+.hud-play:hover, .cb-btn:hover, .ct-replay:hover, .end-btn:hover {
+  transform: translateY(-2px); background: rgba(255, 255, 255, 0.1);
+}
+.btn:focus-visible,
+.hud-play:focus-visible, .cb-btn:focus-visible, .ct-replay:focus-visible, .end-btn:focus-visible {
+  outline: 2px solid #fff; outline-offset: 3px;
+}
+/* Botão principal: preenchido com a cor de destaque da tela */
+.btn.primary,
+.hud-play, .cb-btn.primary, .ct-fight, .end-btn.primary {
+  --a: var(--accent, var(--c-cyan));
+  color: #05060f; background: var(--a); border-color: transparent;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--a) 55%, transparent);
+}
+.btn.primary:hover,
+.hud-play:hover, .cb-btn.primary:hover, .ct-fight:hover, .end-btn.primary:hover {
+  background: var(--a); filter: brightness(1.12);
+}
+
+/* Título com glitch RGB (início, transição e finais) */
+.glitch-title { position: relative; }
+.glitch-title::before, .glitch-title::after {
+  content: attr(data-text); position: absolute; inset: 0; mix-blend-mode: screen; text-shadow: none;
+  animation: themeGlitch 2.8s infinite steps(1);
+}
+.glitch-title::before { color: var(--c-red); clip-path: inset(0 0 58% 0); }
+.glitch-title::after { color: var(--c-cyan); clip-path: inset(58% 0 0 0); animation-delay: 0.4s; }
+@keyframes themeGlitch {
+  0%, 86%, 100% { transform: none; opacity: 0; }
+  88% { transform: translate(-4px, 1px); opacity: 0.8; }
+  92% { transform: translate(5px, -1px); opacity: 0.8; }
+  96% { transform: translate(-2px, 0); opacity: 0.6; }
+}
+
+/* Rótulo pequeno espaçado ("ATO 5", "CENA PÓS-CRÉDITOS"...) */
+.eyebrow {
+  font: 700 13px/1 var(--font-display); letter-spacing: 0.6em; text-transform: uppercase;
+  color: var(--accent, var(--c-cyan));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch-title::before, .glitch-title::after { animation: none; opacity: 0; }
+}
