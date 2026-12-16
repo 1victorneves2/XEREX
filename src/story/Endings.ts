@@ -1,6 +1,7 @@
 import './endings.css';
 import { CHARACTERS, type CharacterId } from './Characters';
 import type { CombatStats, EndingKind } from '../combat/CombatController';
+import { IS_TOUCH } from '../ui/touch/device';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -81,6 +82,7 @@ export interface EndingActions {
  * Sequência final: falas dos personagens, título do final com os números da batalha,
  * créditos subindo, cena pós-créditos e "jogar novamente".
  * Clique, Enter ou Espaço adiantam as falas; Esc pula os créditos.
+ * No celular: tocar na tela adianta e o botão "Pular créditos" pula os créditos.
  */
 export class EndingScreen {
   private root: HTMLDivElement;
@@ -132,13 +134,16 @@ export class EndingScreen {
     this.skipCredits = false;
     this.root.style.setProperty('--accent', e.accent);
     this.root.className = `end show ${kind}`;
-    this.root.innerHTML = `<div class="end-vignette"></div><div class="end-dialog"></div>`;
+    this.root.innerHTML = `<div class="end-vignette"></div><div class="end-dialog"></div>${
+      IS_TOUCH ? '<p class="end-tap">toque na tela para avançar</p>' : ''
+    }`;
     await sleep(900);
 
     // 1. Falas
     const dialog = this.root.querySelector<HTMLElement>('.end-dialog')!;
     for (const line of e.lines) await this.say(dialog, line);
     dialog.classList.add('leaving');
+    this.root.querySelector('.end-tap')?.remove();
     await sleep(500);
 
     // 2. Título do final
@@ -151,7 +156,7 @@ export class EndingScreen {
       <p class="end-sub">${e.subtitle}</p>
       <p class="end-epi">${e.epilogue}</p>
       ${stats ? this.statsHtml(kind, stats) : ''}
-      <p class="end-hint">clique para continuar</p>`;
+      <p class="end-hint">${IS_TOUCH ? 'toque' : 'clique'} para continuar</p>`;
     this.root.appendChild(card);
     await this.wait(9000);
     card.classList.add('leaving');
@@ -233,9 +238,15 @@ export class EndingScreen {
       </div>
 `;
     this.root.appendChild(roll);
-    const skip = document.createElement('span');
+    // Botão (e não só um aviso): funciona com toque, clique e, no PC, também com Esc
+    const skip = document.createElement('button');
+    skip.type = 'button';
     skip.className = 'end-skip';
-    skip.innerHTML = '<kbd>Esc</kbd> pular créditos';
+    skip.innerHTML = IS_TOUCH ? 'Pular créditos <span class="end-skip-ico">⏭</span>' : '<kbd>Esc</kbd> pular créditos';
+    skip.addEventListener('click', () => {
+      this.skipCredits = true;
+      this.skip?.();
+    });
     this.root.appendChild(skip);
     this.rollingCredits = true;
     await this.wait(14000);
