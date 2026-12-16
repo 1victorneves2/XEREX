@@ -191,7 +191,8 @@ export class CombatController implements CombatWorld {
     this.phasesWon++;
     this.hud.hideOverlay();
     this.frozen = true;
-    for (const e of this.phase?.enemies ?? []) if (this.fighters.includes(e)) this.removeFighter(e);
+    // Remove todos os vilões que sobraram (inclusive cópias do Craude), vivos ou caídos
+    for (const f of [...this.fighters]) if (f.team !== 'hero') this.removeFighter(f);
     this.projectiles.forEach((p) => p.dispose());
     this.projectiles = [];
     this.phaseIndex++;
@@ -241,7 +242,8 @@ export class CombatController implements CombatWorld {
 
   private tick(dt: number): void {
     this.input.update(dt);
-    if (this.input.pressed('pause') && !this.ended) this.togglePause();
+    // Sem pausa durante as cenas (introdução, troca de fase, núcleo caindo): só na luta
+    if (this.input.pressed('pause') && !this.ended && (!this.frozen || this.paused)) this.togglePause();
     this.hud.update(this.paused ? 0 : dt, this.heroStatus());
     if (this.paused) return;
     this.effects.update(dt);

@@ -75,6 +75,7 @@ export class FileExplorer {
   private build(): void {
     const b = this.win.body;
     b.classList.add('fx');
+    this.win.el.classList.add('fx-window');
     this.sidebar = document.createElement('div');
     this.sidebar.className = 'fx-sidebar';
     this.files = document.createElement('div');

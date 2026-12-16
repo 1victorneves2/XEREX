@@ -50,6 +50,7 @@ export class Desktop {
   private clockEl!: HTMLSpanElement;
   private memEl!: HTMLSpanElement;
   private exitBtn!: HTMLButtonElement;
+  private evidenceWin: OSWindow | null = null;
   private transfer: { win: OSWindow; bar: HTMLElement; label: HTMLElement } | null = null;
   private collapseTimer = 0;
   /** Durante o colapso o jogador não pode sair do computador. */
@@ -87,7 +88,7 @@ export class Desktop {
 
   /** Chamado ao abrir o computador. */
   activate(): void {
-    this.tickClock();
+    this.paintClock();
     this.clockTimer = window.setInterval(() => this.tickClock(), 20000);
   }
 
@@ -170,11 +171,42 @@ export class Desktop {
     this.memEl.classList.toggle('critical', gb >= 31.5);
   }
 
+  /** Avança um minuto (chamado pelo relógio enquanto o computador está aberto). */
   private tickClock(): void {
+    this.minutes++;
+    this.paintClock();
+  }
+
+  /** Mostra a hora atual sem avançar (abrir o computador não pula um minuto). */
+  private paintClock(): void {
     const h = Math.floor(this.minutes / 60) % 24;
     const m = this.minutes % 60;
     this.clockEl.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    this.minutes++;
+  }
+
+  /**
+   * O jogador está mexendo nos Arquivos: a janela da frente é o app Arquivos
+   * ou um arquivo aberto. A conversa dos personagens espera enquanto isso.
+   */
+  get readingFiles(): boolean {
+    let top: HTMLElement | null = null;
+    let topZ = -1;
+    this.area.querySelectorAll<HTMLElement>('.os-window').forEach((w) => {
+      const z = Number(w.style.zIndex) || 0;
+      if (z > topZ) {
+        topZ = z;
+        top = w;
+      }
+    });
+    return !!top && ((top as HTMLElement).classList.contains('fx-window') || (top as HTMLElement).classList.contains('fx-viewer'));
+  }
+
+  /** Mostra (ou tira) o aviso de que há conversa esperando o jogador voltar às Mensagens. */
+  setChatWaiting(waiting: boolean): void {
+    const icon = this.icons.get('messenger');
+    if (!icon || icon.classList.contains('waiting') === waiting) return;
+    icon.classList.toggle('waiting', waiting);
+    if (waiting) this.toast('💬 Conversa pausada', 'Termine nos Arquivos e clique em Mensagens para continuar.', '#46f08a', () => this.openMessenger());
   }
 
   // ---------- Estado visual ----------
@@ -243,8 +275,18 @@ export class Desktop {
 
   private openEvidence(): void {
     Sfx.click();
-    const w = new OSWindow(this.area, { title: 'Pistas', icon: '🔎', width: 400, x: 40, y: 60 });
+    // Uma janela só: clicar de novo traz a mesma para a frente
+    if (this.evidenceWin) return this.evidenceWin.focus();
+    const w = new OSWindow(this.area, { title: 'Pistas', icon: '🔎', width: 400, x: 40, y: 60, onClose: () => (this.evidenceWin = null) });
     w.el.classList.add('ev-window');
+    this.evidenceWin = w;
+    this.paintEvidenceWindow();
+  }
+
+  /** Redesenha a lista de pistas (também quando uma pista nova chega com a janela aberta). */
+  private paintEvidenceWindow(): void {
+    const w = this.evidenceWin;
+    if (!w) return;
     w.body.innerHTML = EVIDENCE.map((e, i) => {
       const got = this.deps.evidence.has(e.id);
       return `<div class="ev-item ${got ? 'got' : ''}"><span class="ev-n">${i + 1}</span><div><b>${got ? e.title : '???'}</b><small>${got ? e.description : 'Ainda não encontrada.'}</small></div></div>`;
@@ -395,6 +437,7 @@ export class Desktop {
     if (!info) return;
     Sfx.evidence();
     this.paintEvidence();
+    this.paintEvidenceWindow();
     this.evidenceBtn.classList.remove('pulse');
     void this.evidenceBtn.offsetWidth; // reinicia a animação
     this.evidenceBtn.classList.add('pulse');

@@ -113,3 +113,7 @@
 .end-btn.primary:hover { filter: brightness(1.15); }
 .end-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .end-thanks { margin-top: 30px; font-size: 13px; color: #6f8199; }
+
+.end-social { margin-top: 8px; font-size: 13px; color: #8aa3b8; }
+.end-social a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.end-social a:hover { text-decoration: underline; }
