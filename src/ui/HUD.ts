@@ -26,7 +26,7 @@ export class HUD {
     this.overlay.innerHTML = `
       <div class="hud-card">
         <p class="eyebrow hud-brand">Snowdrop apresenta</p>
-        <h1 class="glitch-title" data-text="XEREX">XEREX</h1>
+        <h1 class="glitch-title" data-text="SHEREX">SHEREX</h1>
         <p class="hud-sub">A Conspiração dos <b>28 GB</b></p>
         <button class="hud-play" type="button">Clique para jogar</button>
         <ul class="hud-keys">

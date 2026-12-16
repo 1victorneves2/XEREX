@@ -1,4 +1,4 @@
-# XEREX: A Conspiração dos 28 GB
+# SHEREX: A Conspiração dos 28 GB
 
 Jogo 3D em primeira pessoa para navegador, da **Snowdrop**.
 Stack: Babylon.js · TypeScript · Vite · Vercel.
@@ -8,7 +8,7 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Quarto do Marco 1](docs/screenshot-marco1.png)
 ![Computador com aviso de interação](docs/screenshot-marco1-pc.png)
 ![Gerenciador de Tarefas](docs/screenshot-marco3-taskmanager.png)
-![Glitch ao abrir o processo XEREX](docs/screenshot-marco3-glitch.png)
+![Glitch ao abrir o processo SHEREX](docs/screenshot-marco3-glitch.png)
 ![Setup RGB](docs/screenshot-setup-rgb.png)
 ![Mensagem do Grok adulterada pelo Craude](docs/screenshot-marco4-mensagem-editada.png)
 ![Glitch 3: GRINGO_TOKEN](docs/screenshot-marco4-gringo-token.png)
@@ -17,7 +17,7 @@ O documento mestre do projeto (história, escopo, marcos e progresso) fica no No
 ![Colapso do sistema](docs/screenshot-marco5-colapso.png)
 ![A Batalha dos 28 GB](docs/screenshot-marco5-batalha.png)
 ![Arena digital](docs/screenshot-marco6-arena.png)
-![Fase 1: Craude e Xerex](docs/screenshot-marco6-luta.png)
+![Fase 1: Craude e Sherex](docs/screenshot-marco6-luta.png)
 ![Fase 2: Gringo, chefe final](docs/screenshot-marco7-gringo.png)
 ![Núcleo de tokens exposto](docs/screenshot-marco7-nucleo.png)
 ![28 GB recuperados](docs/screenshot-marco7-28gb.png)
@@ -85,9 +85,9 @@ src/
 ├── world/Bedroom.ts              # quarto low-poly procedural + luzes
 ├── computer/Computer.ts          # computador físico na mesa (tela 3D, glitch, alerta)
 ├── computer/Desktop.ts           # área de trabalho do "Snowdrop OS"
-├── computer/TaskManager.ts       # Gerenciador de Tarefas (XEREX — 28 GB)
+├── computer/TaskManager.ts       # Gerenciador de Tarefas (SHEREX — 28 GB)
 ├── computer/OSWindow.ts          # janelas arrastáveis do sistema fictício
-├── computer/Messenger.ts         # app Mensagens (Grok, Craude, Xerex)
+├── computer/Messenger.ts         # app Mensagens (Grok, Craude, Sherex)
 ├── computer/FileExplorer.ts      # app Arquivos (pastas, ocultos, visualizador)
 ├── computer/FileSystem.ts        # arquivos fictícios e pistas
 ├── computer/Hints.ts             # destaca a próxima interação importante
@@ -102,9 +102,9 @@ src/
 ├── combat/Fighter.ts             # física, estados, golpes com hitbox e animação procedural
 ├── combat/CombatInput.ts · HitboxSystem.ts · Effects.ts · Projectile.ts
 ├── combat/CombatHUD.ts           # vida, energia, dano, falas, anúncios, pausa
-├── combat/phases/DuoBossPhase.ts # fase 1: Craude e Xerex
+├── combat/phases/DuoBossPhase.ts # fase 1: Craude e Sherex
 ├── combat/phases/GringoBossPhase.ts # fase 2: Gringo, núcleo exposto e 28 GB
-├── characters/                   # Elgato (jogador), Grok (aliado), Craude, Xerex, Gringo + núcleo
+├── characters/                   # Elgato (jogador), Grok (aliado), Craude, Sherex, Gringo + núcleo
 ├── story/DialogueRunner.ts       # executa o roteiro ("digitando…", escolhas)
 ├── story/Chat.ts · Evidence.ts · Characters.ts
 ├── world/Rgb.ts                  # RGB sincronizado (ciano → rosa)
@@ -120,10 +120,10 @@ src/
 
 - [x] **Marco 1 — Fundação**: cena, quarto, câmera 1ª pessoa, colisões, iluminação, HUD.
 - [x] **Marco 2 — Exploração**: coberto pelo Marco 1.
-- [x] **Marco 3 — Computador**: interação com o monitor, desktop fictício, Gerenciador de Tarefas com XEREX — 28 GB, glitch 1 e "acesso negado" ao tentar finalizar.
-- [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Xerex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
-- [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Xerex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
-- [x] **Marco 6 — Arena e combate**: arena digital com câmera lateral, Elgato (andar, pulo duplo, plataformas, 3 golpes, Modo Insano, esquiva), vida/energia/dano, Craude (mensagens falsas, Escudo de Mentiras com cópia) e Xerex (garra, Investida Glitch, teleporte), pausa, derrota com "tentar de novo".
+- [x] **Marco 3 — Computador**: interação com o monitor, desktop fictício, Gerenciador de Tarefas com SHEREX — 28 GB, glitch 1 e "acesso negado" ao tentar finalizar.
+- [x] **Marco 4 — Investigação**: app Mensagens com Grok, Craude e Sherex (Atos 1–3), app Arquivos com ocultos, pistas 1–3, glitch 2 (mensagem adulterada) e glitch 3 (GRINGO_TOKEN).
+- [x] **Marco 5 — Conspiração**: pista 4 (conversa recuperada da Lixeira), revelação ("Sherex... acho que ele descobriu."), transferência final e pista 5 (comprovante), Gringo, colapso do sistema e portal do Grok chamando o Elgato.
+- [x] **Marco 6 — Arena e combate**: arena digital com câmera lateral, Elgato (andar, pulo duplo, plataformas, 3 golpes, Modo Insano, esquiva), vida/energia/dano, Craude (mensagens falsas, Escudo de Mentiras com cópia) e Sherex (garra, Investida Glitch, teleporte), pausa, derrota com "tentar de novo".
 - [x] **Marco 7 — Clímax**: Grok aliado (pulsos, Análise de Fraqueza, interrupção), Combo Grok (G), fase 2 com o Gringo (soco, Chuva de Tokens, onda de choque, MODO LIVE, armadura), núcleo exposto que precisa ser destruído e "28 GB RECUPERADOS"; tentar de novo recomeça só a fase atual.
 - [x] **Marco 8 — Finais**: vitória leva ao Final A — Justiça e desistir após uma derrota leva ao Final B — Traição; volta ao quarto com o monitor mostrando o resultado, falas finais, título com estatísticas da batalha, créditos, cena pós-créditos, *Jogar novamente* e revanche.
 - [ ] Marco 9 — Entrega.

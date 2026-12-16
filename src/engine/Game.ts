@@ -99,9 +99,9 @@ export class Game {
       if (id === 'computer') void this.openComputer();
     });
 
-    // Depois que o XEREX se recusa a fechar, o monitor 3D passa a mostrar o alerta
+    // Depois que o SHEREX se recusa a fechar, o monitor 3D passa a mostrar o alerta
     this.bus.on('story:flag', ({ flag }) => {
-      if (flag === 'xerexKillAttempted') this.computer.drawAlertScreen();
+      if (flag === 'sherexKillAttempted') this.computer.drawAlertScreen();
     });
 
     // Esc fecha o computador (o navegador não permite retravar o mouse pelo Esc,

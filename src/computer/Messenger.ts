@@ -4,7 +4,7 @@ import { CHARACTERS } from '../story/Characters';
 import { Sfx } from '../ui/Sfx';
 
 /**
- * App "Mensagens": conversa em grupo onde Grok, Craude e Xerex aparecem.
+ * App "Mensagens": conversa em grupo onde Grok, Craude e Sherex aparecem.
  * Só desenha o modelo `Chat`; o roteiro é executado pelo DialogueRunner.
  */
 export class Messenger {

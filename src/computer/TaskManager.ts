@@ -14,13 +14,13 @@ interface Process {
 }
 
 export const TOTAL_MEMORY_GB = 32;
-const XEREX_MB = 28 * 1024;
+const SHEREX_MB = 28 * 1024;
 
 export interface TaskManagerHooks {
-  /** Jogador selecionou o processo XEREX. */
-  onSelectXerex: () => void;
-  /** Jogador tentou finalizar o XEREX. */
-  onKillXerex: () => void;
+  /** Jogador selecionou o processo SHEREX. */
+  onSelectSherex: () => void;
+  /** Jogador tentou finalizar o SHEREX. */
+  onKillSherex: () => void;
   /** Jogador tentou finalizar outro processo. */
   onKillOther: (name: string) => void;
   onClose: () => void;
@@ -28,7 +28,7 @@ export interface TaskManagerHooks {
 
 /**
  * Gerenciador de Tarefas do sistema fictício.
- * Mostra os processos, o consumo total de memória e destaca o XEREX (28 GB).
+ * Mostra os processos, o consumo total de memória e destaca o SHEREX (28 GB).
  */
 export class TaskManager {
   private win: OSWindow;
@@ -47,7 +47,7 @@ export class TaskManager {
     { id: 'craude', name: 'Craude — Assistente', pid: 2911, cpu: 2, memMB: 286, description: 'Assistente virtual “confiável”', publisher: 'Craude' },
     { id: 'audio', name: 'Serviço de áudio', pid: 640, cpu: 0, memMB: 38, description: 'Saída de som', publisher: 'Snowdrop' },
     { id: 'updater', name: 'Atualizador', pid: 1022, cpu: 0, memMB: 64, description: 'Verifica atualizações', publisher: 'Snowdrop' },
-    { id: 'xerex', name: 'XEREX', pid: 2828, cpu: 41, memMB: XEREX_MB, description: '???', publisher: 'desconhecido', suspicious: true },
+    { id: 'sherex', name: 'SHEREX', pid: 2828, cpu: 41, memMB: SHEREX_MB, description: '???', publisher: 'desconhecido', suspicious: true },
   ];
 
   constructor(parent: HTMLElement, hooks: TaskManagerHooks) {
@@ -65,7 +65,7 @@ export class TaskManager {
     });
     this.build();
     this.render();
-    // Valores oscilam um pouco para parecer vivo — o XEREX fica sempre em 28 GB.
+    // Valores oscilam um pouco para parecer vivo — o SHEREX fica sempre em 28 GB.
     this.timer = window.setInterval(() => this.tick(), 1000);
   }
 
@@ -155,18 +155,18 @@ export class TaskManager {
     Sfx.click();
     this.selected = p;
     this.render();
-    if (p.id === 'xerex') this.hooks.onSelectXerex();
+    if (p.id === 'sherex') this.hooks.onSelectSherex();
   }
 
   private kill(): void {
     if (!this.selected) return;
-    if (this.selected.id === 'xerex') this.hooks.onKillXerex();
+    if (this.selected.id === 'sherex') this.hooks.onKillSherex();
     else this.hooks.onKillOther(this.selected.name);
   }
 
   private tick(): void {
     for (const p of this.processes) {
-      if (p.id === 'xerex') {
+      if (p.id === 'sherex') {
         p.cpu = 35 + Math.floor(Math.random() * 14);
         continue;
       }

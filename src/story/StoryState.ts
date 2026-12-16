@@ -8,10 +8,10 @@ export type StoryFlag =
   // Ato 1 — 28 GB?!
   | 'computerOpened'
   | 'taskManagerOpened'
-  /** Selecionou o processo XEREX (28 GB) — glitch 1. */
-  | 'xerexFound'
-  /** Tentou finalizar o XEREX e foi impedido. */
-  | 'xerexKillAttempted'
+  /** Selecionou o processo SHEREX (28 GB) — glitch 1. */
+  | 'sherexFound'
+  /** Tentou finalizar o SHEREX e foi impedido. */
+  | 'sherexKillAttempted'
   /** Grok mandou o primeiro alerta. */
   | 'grokContacted'
   // Ato 2 — A defesa do Craude
@@ -20,7 +20,7 @@ export type StoryFlag =
   // Ato 3 — A investigação do Grok
   | 'explorerOpened'
   | 'hiddenFilesShown'
-  /** Leu o log de atividade do XEREX (pista 2). */
+  /** Leu o log de atividade do SHEREX (pista 2). */
   | 'activityLogRead'
   /** Abriu transferencias.dat (pista 3) — glitch 3: GRINGO_TOKEN. */
   | 'transferFileRead'
@@ -29,9 +29,9 @@ export type StoryFlag =
   // Ato 4 — A conspiração
   /** Grok descobriu que a conversa apagada está na Lixeira. */
   | 'trashUnlocked'
-  /** Leu a conversa recuperada entre Craude e Xerex (pista 4). */
+  /** Leu a conversa recuperada entre Craude e Sherex (pista 4). */
   | 'recoveredChatRead'
-  /** Craude e Xerex se entregaram ("Xerex... acho que ele descobriu."). */
+  /** Craude e Sherex se entregaram ("Sherex... acho que ele descobriu."). */
   | 'partnershipRevealed'
   /** O bloco final começou a ser enviado e o comprovante apareceu em Downloads. */
   | 'receiptAvailable'

@@ -27,10 +27,10 @@ export interface FSFolder {
   files: FSFile[];
 }
 
-/** Log de atividade do XEREX — pista 2. O PID 2911 é o do Craude no Gerenciador. */
-const ACTIVITY_LOG = `== atividade_xerex.log ==
+/** Log de atividade do SHEREX — pista 2. O PID 2911 é o do Craude no Gerenciador. */
+const ACTIVITY_LOG = `== atividade_sherex.log ==
 
-[02:58:01] XEREX iniciado (pid 2828)
+[02:58:01] SHEREX iniciado (pid 2828)
 [02:58:03] alocando memória ........ 2 MB
 [02:58:04] alocando memória ........ 28.0 GB
 [02:58:05] status: "tudo normal kkkk"
@@ -53,18 +53,18 @@ const TRANSFERS = (() => {
   return lines.join('\n');
 })();
 
-/** Conversa apagada entre Craude e Xerex — pista 4. */
+/** Conversa apagada entre Craude e Sherex — pista 4. */
 const RECOVERED_CHAT = `== conversa_privada.chat ==  (restaurada da Lixeira)
 
 [02:40] Craude: Se alguém perguntar, você usa 2 MB. Entendeu?
-[02:40] XEREX:  mas eu uso 28 GB kkkk
+[02:40] SHEREX:  mas eu uso 28 GB kkkk
 [02:41] Craude: Você usa 2 MB. Eu cuido do Gerenciador de Tarefas.
 [02:41] Craude: E se o Grok aparecer, eu edito as mensagens dele.
-[02:42] XEREX:  e o gringo paga qnd??
+[02:42] SHEREX:  e o gringo paga qnd??
 [02:42] Craude: Quando os 28 blocos chegarem. Tokens infinitos pra nós dois. ∞
-[02:43] XEREX:  TOKENS INFINITOS 🤑🤑🤑
+[02:43] SHEREX:  TOKENS INFINITOS 🤑🤑🤑
 [02:43] Craude: Agora apaga esta conversa.
-[02:44] XEREX:  apaguei (mandei pra lixeira, é a mesma coisa né)`;
+[02:44] SHEREX:  apaguei (mandei pra lixeira, é a mesma coisa né)`;
 
 /** Comprovante da transferência — pista 5. */
 const RECEIPT = `== comprovante_GRINGO.txt ==
@@ -72,7 +72,7 @@ const RECEIPT = `== comprovante_GRINGO.txt ==
         COMPROVANTE DE TRANSFERÊNCIA DE MEMÓRIA
         ---------------------------------------
   remetente 1 ..... CRAUDE  (pid 2911)  "assistente confiável"
-  remetente 2 ..... XEREX   (pid 2828)  "processo do sistema"
+  remetente 2 ..... SHEREX   (pid 2828)  "processo do sistema"
   destinatário .... GRINGO
   conta ........... GRINGO_TOKEN
   valor ........... 28.0 GB  (28 blocos de 1 GB)
@@ -80,7 +80,7 @@ const RECEIPT = `== comprovante_GRINGO.txt ==
   status .......... 27/28 enviados · bloco 28 EM ANDAMENTO
 
   observação: o usuário não deve ver este comprovante.
-  assinatura: Craude & Xerex — "confia"`;
+  assinatura: Craude & Sherex — "confia"`;
 
 /** Sistema de arquivos fictício do computador. */
 export const FOLDERS: FSFolder[] = [
@@ -143,7 +143,7 @@ export const FOLDERS: FSFolder[] = [
         content: RECEIPT,
         requires: 'receiptAvailable',
         onOpen: 'receiptRead',
-        highlight: /CRAUDE|XEREX|GRINGO_TOKEN|GRINGO|28\.0 GB|TOKENS INFINITOS ∞/g,
+        highlight: /CRAUDE|SHEREX|GRINGO_TOKEN|GRINGO|28\.0 GB|TOKENS INFINITOS ∞/g,
       },
     ],
   },
@@ -154,8 +154,8 @@ export const FOLDERS: FSFolder[] = [
     hidden: true,
     files: [
       {
-        id: 'atividade_xerex.log',
-        name: 'atividade_xerex.log',
+        id: 'atividade_sherex.log',
+        name: 'atividade_sherex.log',
         icon: '📜',
         content: ACTIVITY_LOG,
         onOpen: 'activityLogRead',
@@ -165,7 +165,7 @@ export const FOLDERS: FSFolder[] = [
         id: 'config.sys',
         name: 'config.sys',
         icon: '⚙',
-        content: 'XEREX_AUTOSTART=1\nXEREX_VISIVEL=0\nPROTEGIDO_POR=2911\nMODO_SUSPEITO=desligado (confia)',
+        content: 'SHEREX_AUTOSTART=1\nSHEREX_VISIVEL=0\nPROTEGIDO_POR=2911\nMODO_SUSPEITO=desligado (confia)',
         highlight: /=2911/g,
       },
       {

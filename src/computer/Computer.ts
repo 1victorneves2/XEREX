@@ -136,7 +136,7 @@ export class Computer {
     this.glitchUntil = performance.now() + ms;
   }
 
-  /** Tela de alerta, exibida depois que o XEREX se recusa a ser encerrado. */
+  /** Tela de alerta, exibida depois que o SHEREX se recusa a ser encerrado. */
   drawAlertScreen(): void {
     const ctx = this.screenTexture.getContext() as CanvasRenderingContext2D;
     const { width: w, height: h } = this.screenTexture.getSize();
@@ -147,7 +147,7 @@ export class Computer {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ff4d6d';
     ctx.font = 'bold 96px monospace';
-    ctx.fillText('XEREX', w / 2, h / 2 - 30);
+    ctx.fillText('SHEREX', w / 2, h / 2 - 30);
     ctx.font = 'bold 44px monospace';
     ctx.fillText('28.0 GB', w / 2, h / 2 + 40);
     ctx.font = '26px monospace';
@@ -220,7 +220,7 @@ export class Computer {
     ctx.fillText(good ? 'memória em uso: 4.2 GB / 32 GB' : 'memória livre: 0 GB — transferência concluída', w / 2, h / 2 + 10);
     ctx.font = '24px monospace';
     ctx.fillStyle = good ? '#46f08a' : '#ff4d6d';
-    ctx.fillText(good ? 'XEREX: processo encerrado ✔' : 'XEREX: 28.0 GB — acesso negado', w / 2, h - 50);
+    ctx.fillText(good ? 'SHEREX: processo encerrado ✔' : 'SHEREX: 28.0 GB — acesso negado', w / 2, h - 50);
     this.screenTexture.update();
     this.boost = 1.6;
   }
