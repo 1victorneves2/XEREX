@@ -25,13 +25,13 @@ export class CombatTransition {
     await sleep(900);
   }
 
-  /** Cartão da batalha. Resolve quando a sequência termina. */
-  async showTitleCard(): Promise<void> {
+  /** Cartão da batalha com os controles. Ao confirmar, a arena começa (`arena:enter`). */
+  async showTitleCard(training = false): Promise<void> {
     const team = (id: keyof typeof CHARACTERS) => `<span class="ct-fighter" style="--c:${CHARACTERS[id].color}"><i>${CHARACTERS[id].avatar}</i>${CHARACTERS[id].name}</span>`;
     this.root.innerHTML = `
       <div class="ct-grid"></div>
       <div class="ct-card">
-        <p class="ct-act">ATO 5</p>
+        <p class="ct-act">${training ? 'MODO TREINO' : 'ATO 5'}</p>
         <h1 class="ct-title" data-text="A BATALHA DOS 28 GB">A BATALHA DOS 28 GB</h1>
         <div class="ct-vs">
           <div class="ct-team">${team('elgato')}${team('grok')}</div>
@@ -40,15 +40,41 @@ export class CombatTransition {
         </div>
         <p class="ct-goal">Destrua o núcleo de tokens e recupere os 28 GB.</p>
         <div class="ct-next">
-          <p>A arena digital chega no próximo marco. Continua…</p>
-          <button type="button" class="ct-replay">↻ Jogar de novo</button>
+          <ul class="ct-keys">
+            <li><kbd>A</kbd><kbd>D</kbd> mover</li>
+            <li><kbd>Espaço</kbd> pular (2×)</li>
+            <li><kbd>J</kbd> ataque</li>
+            <li><kbd>K</kbd> Modo Insano</li>
+            <li><kbd>L</kbd> esquiva</li>
+            <li><kbd>Esc</kbd> pausa</li>
+          </ul>
+          <button type="button" class="ct-replay ct-fight">LUTAR! <small>Enter</small></button>
         </div>
       </div>`;
-    this.root.querySelector('.ct-replay')!.addEventListener('click', () => location.reload());
     this.root.classList.remove('white');
     this.root.classList.add('card');
-    await sleep(3200);
+    await sleep(2600);
     this.root.classList.add('show-next');
+    const btn = this.root.querySelector<HTMLButtonElement>('.ct-fight')!;
+    btn.focus();
+    await new Promise<void>((resolve) => {
+      const go = () => {
+        window.removeEventListener('keydown', onKey);
+        resolve();
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          go();
+        }
+      };
+      btn.addEventListener('click', go, { once: true });
+      window.addEventListener('keydown', onKey);
+    });
+    this.root.classList.add('leaving');
     this.bus.emit('arena:enter');
+    await sleep(700);
+    this.root.className = 'ct';
+    this.root.innerHTML = '';
   }
 }

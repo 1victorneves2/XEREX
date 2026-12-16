@@ -449,3 +449,11 @@
   border: 1px solid #5ad8ff; background: rgba(90, 216, 255, 0.12); color: #e8f6ff;
 }
 .ct-replay:hover { background: rgba(90, 216, 255, 0.25); }
+.ct.card.leaving { opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+.ct-keys { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 13px; color: #bcd6e8; }
+.ct-keys kbd {
+  display: inline-block; min-width: 1.6em; padding: 1px 5px; margin-right: 3px; border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); font: 600 11px ui-monospace, monospace;
+}
+.ct-fight { font-size: 18px; padding: 12px 34px; letter-spacing: 0.1em; border-color: #c38cff; background: rgba(155, 92, 255, 0.3); }
+.ct-fight small { font-size: 11px; opacity: 0.7; margin-left: 6px; letter-spacing: 0; }
