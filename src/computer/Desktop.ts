@@ -200,7 +200,7 @@ export class Desktop {
   private showMemoryNotice(): void {
     const n = document.createElement('div');
     n.className = 'os-notice';
-    n.innerHTML = `<b>⚠ Memória quase esgotada</b><span>30.1 GB de ${TOTAL_MEMORY_GB} GB em uso. Abra o Gerenciador de Tarefas para ver o que está consumindo.</span>`;
+    n.innerHTML = `<b>⚠ 28 GB de memória sumiram</b><span>Algum processo está prendendo 28 GB dos seus ${TOTAL_MEMORY_GB} GB. Abra o Gerenciador de Tarefas para ver o que está consumindo.</span>`;
     n.addEventListener('click', () => this.openTaskManager());
     this.el.appendChild(n);
     this.notice = n;

@@ -247,7 +247,7 @@ export class Computer {
     ctx.fillText(IS_TOUCH ? 'sessão bloqueada — toque em Usar' : 'sessão bloqueada — pressione E', w / 2, h / 2 + 50);
     ctx.font = '22px monospace';
     ctx.fillStyle = '#3b6d8c';
-    ctx.fillText('memória em uso: 30.1 GB / 32 GB', w / 2, h - 40);
+    ctx.fillText('28 GB de memória sumiram', w / 2, h - 40);
     this.screenTexture.update();
   }
 }
