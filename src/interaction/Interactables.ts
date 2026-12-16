@@ -20,7 +20,8 @@ export interface Interactable {
  * Sistema de interação por mira central:
  * a cada frame lança um raio do centro da câmera; se atingir um objeto
  * interativo dentro do alcance, o HUD mostra "[E] <label>".
- * Pressionar E emite `interact` no EventBus.
+ * Pressionar E (ou o botão "Usar" no celular, via `interactCurrent`)
+ * emite `interact` no EventBus.
  */
 export class InteractionSystem {
   private items: Interactable[] = [];
@@ -39,10 +40,23 @@ export class InteractionSystem {
     this.onFocusChange = onFocusChange;
     scene.onBeforeRenderObservable.add(() => this.update());
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyE' && this.active && this.current && !e.repeat) {
-        this.bus.emit('interact', { id: this.current.id });
-      }
+      if (e.code === 'KeyE' && !e.repeat) this.interactCurrent();
     });
+  }
+
+  /** Objeto na mira agora (ou null). */
+  get focused(): Interactable | null {
+    return this.current;
+  }
+
+  /**
+   * Interage com o objeto na mira, como a tecla E (usado pelo botão "Usar" no celular).
+   * @returns true se havia algo para interagir.
+   */
+  interactCurrent(): boolean {
+    if (!this.active || !this.current) return false;
+    this.bus.emit('interact', { id: this.current.id });
+    return true;
   }
 
   register(item: Interactable): void {

@@ -4,6 +4,8 @@ import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Fighter } from './Fighter';
 import { CombatSfx as Sfx } from '../ui/Sfx';
+import { IS_TOUCH } from '../ui/touch/device';
+import { padChip } from './touchIcons';
 
 /** O que o HUD precisa ler do jogador. */
 export interface HeroStatus {
@@ -33,6 +35,38 @@ interface Bar {
   ghostValue: number;
   row: HTMLElement;
 }
+
+/** Dica de controles que aparece no começo da luta. */
+const CONTROLS_HINT = IS_TOUCH
+  ? `<span>${padChip('move')} segure para andar</span>
+     <span>${padChip('jump')} pulo duplo: toque 2×</span>
+     <span>${padChip('attack')} 3 golpes seguidos</span>`
+  : `<span><kbd>A</kbd><kbd>D</kbd> mover</span>
+     <span><kbd>Espaço</kbd> pular (2×)</span>
+     <span><kbd>S</kbd> descer</span>
+     <span><kbd>J</kbd> ataque</span>
+     <span><kbd>K</kbd> Modo Insano</span>
+     <span><kbd>L</kbd> esquiva</span>
+     <span class="needs-grok"><kbd>G</kbd> combo Grok</span>
+     <span><kbd>Esc</kbd> pausa</span>`;
+
+/** Lista de controles da pausa (teclado no PC, botões no celular). */
+const pauseKeys = (grok: boolean) =>
+  IS_TOUCH
+    ? `<li>${padChip('left')}${padChip('right')} segure para andar</li>
+       <li>${padChip('jump')} pular · no ar, pulo duplo</li>
+       <li>${padChip('down')} descer da plataforma</li>
+       <li>${padChip('attack')} ataque (3 golpes seguidos)</li>
+       <li>${padChip('special')} Modo Insano (gasta energia)</li>
+       <li>${padChip('dodge')} esquiva (atravessa golpes)</li>
+       ${grok ? `<li>${padChip('combo')} combo com o Grok (energia cheia)</li>` : ''}`
+    : `<li><kbd>A</kbd><kbd>D</kbd> mover</li>
+       <li><kbd>Espaço</kbd> pular · no ar, pulo duplo</li>
+       <li><kbd>S</kbd> descer da plataforma</li>
+       <li><kbd>J</kbd> ataque (3 golpes seguidos)</li>
+       <li><kbd>K</kbd> Modo Insano (gasta energia)</li>
+       <li><kbd>L</kbd> esquiva (atravessa golpes)</li>
+       ${grok ? '<li><kbd>G</kbd> combo com o Grok (energia cheia)</li>' : ''}`;
 
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
@@ -73,16 +107,7 @@ export class CombatHUD {
       <div class="cb-layer"></div>
       <div class="cb-comms"></div>
       <div class="cb-announce"></div>
-      <div class="cb-controls">
-        <span><kbd>A</kbd><kbd>D</kbd> mover</span>
-        <span><kbd>Espaço</kbd> pular (2×)</span>
-        <span><kbd>S</kbd> descer</span>
-        <span><kbd>J</kbd> ataque</span>
-        <span><kbd>K</kbd> Modo Insano</span>
-        <span><kbd>L</kbd> esquiva</span>
-        <span class="needs-grok"><kbd>G</kbd> combo Grok</span>
-        <span><kbd>Esc</kbd> pausa</span>
-      </div>
+      <div class="cb-controls">${CONTROLS_HINT}</div>
       <div class="cb-overlay"></div>`;
     container.appendChild(this.root);
     const q = <T extends HTMLElement>(sel: string) => this.root.querySelector(sel) as T;
@@ -94,6 +119,11 @@ export class CombatHUD {
     this.controlsEl = q('.cb-controls');
     this.overlay = q('.cb-overlay');
     this.comms = q('.cb-comms');
+  }
+
+  /** Camada dos cartões (pausa e resultado): o pad de toque fica abaixo dela. */
+  get overlayEl(): HTMLElement {
+    return this.overlay;
   }
 
   attach(scene: Scene, camera: Camera): void {
@@ -141,7 +171,9 @@ export class CombatHUD {
   }
 
   setPhase(title: string): void {
-    this.phaseEl.textContent = title;
+    // "FASE 1 — NOME": em telas estreitas só o "FASE 1" aparece (combat.css)
+    const [num, ...rest] = title.split(' — ');
+    this.phaseEl.innerHTML = rest.length ? `<span>${esc(num)}</span><span class="cb-phase-name"> — ${esc(rest.join(' — '))}</span>` : esc(title);
   }
 
   /** Mensagem grande no centro (LUTE!, K.O., MODO INSANO). */
@@ -206,15 +238,7 @@ export class CombatHUD {
     this.overlay.innerHTML = `
       <div class="cb-card">
         <h2>PAUSA</h2>
-        <ul class="cb-keys">
-          <li><kbd>A</kbd><kbd>D</kbd> mover</li>
-          <li><kbd>Espaço</kbd> pular · no ar, pulo duplo</li>
-          <li><kbd>S</kbd> descer da plataforma</li>
-          <li><kbd>J</kbd> ataque (3 golpes seguidos)</li>
-          <li><kbd>K</kbd> Modo Insano (gasta energia)</li>
-          <li><kbd>L</kbd> esquiva (atravessa golpes)</li>
-          ${this.root.classList.contains('has-grok') ? '<li><kbd>G</kbd> combo com o Grok (energia cheia)</li>' : ''}
-        </ul>
+        <ul class="cb-keys">${pauseKeys(this.root.classList.contains('has-grok'))}</ul>
         <div class="cb-actions">
           <button type="button" class="cb-btn primary" data-a="resume">Continuar</button>
           <button type="button" class="cb-btn" data-a="retry">Reiniciar luta</button>
@@ -314,7 +338,13 @@ export class CombatHUD {
       }
       const k = 1 - f.life / f.max;
       const p = Vector3.Project(new Vector3(f.x, f.y + f.rise * k, -0.5), Matrix.IdentityReadOnly, tm, vp);
-      f.el.style.transform = `translate(${p.x * sx}px, ${p.y * sy}px) translate(-50%, -100%)`;
+      let x = p.x * sx;
+      // No celular (tela estreita) as falas não podem sair pela borda
+      if (IS_TOUCH) {
+        const half = f.el.offsetWidth / 2 + 6;
+        x = Math.max(half, Math.min(canvas.clientWidth - half, x));
+      }
+      f.el.style.transform = `translate(${x}px, ${p.y * sy}px) translate(-50%, -100%)`;
       f.el.style.opacity = String(Math.min(1, f.life / 0.25));
     }
   }

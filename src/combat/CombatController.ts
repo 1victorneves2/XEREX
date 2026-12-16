@@ -10,6 +10,8 @@ import type { CombatWorld } from './types';
 import { Elgato, SPECIAL_COST, COMBO_COST } from '../characters/Elgato';
 import { GrokAlly } from '../characters/Grok';
 import { CombatSfx } from '../ui/Sfx';
+import { IS_TOUCH } from '../ui/touch/device';
+import { TouchCombatPad } from './TouchCombatPad';
 
 /** Uma fase da batalha (inimigos, introdução e regras próprias). */
 export interface Phase {
@@ -82,6 +84,8 @@ export class CombatController implements CombatWorld {
   private phaseIndex = 0;
   /** Aliado de suporte (só fora do treino). */
   readonly grok: GrokAlly | null = null;
+  /** Botões na tela (só no celular). */
+  readonly pad: TouchCombatPad | null = null;
 
   constructor(engine: Engine, uiRoot: HTMLElement, opts: CombatOptions) {
     this.opts = opts;
@@ -100,6 +104,7 @@ export class CombatController implements CombatWorld {
       this.addFighter(this.grok);
     }
     this.hud.setHero(this.heroStatus());
+    if (IS_TOUCH) this.pad = new TouchCombatPad(this.hud.root, this.input, this.hud.overlayEl);
 
     this.arena.scene.onBeforeRenderObservable.add(() => this.tick(Math.min(0.05, engine.getDeltaTime() / 1000)));
   }
@@ -247,7 +252,9 @@ export class CombatController implements CombatWorld {
     this.input.update(dt);
     // Sem pausa durante as cenas (introdução, troca de fase, núcleo caindo): só na luta
     if (this.input.pressed('pause') && !this.ended && (!this.frozen || this.paused)) this.togglePause();
-    this.hud.update(this.paused ? 0 : dt, this.heroStatus());
+    const status = this.heroStatus();
+    this.hud.update(this.paused ? 0 : dt, status);
+    this.pad?.update(status, !this.paused && !this.frozen && !this.ended && this.endTimer < 0);
     if (this.paused) return;
     this.effects.update(dt);
     if (this.stopTime > 0) {
@@ -290,7 +297,7 @@ export class CombatController implements CombatWorld {
   private followCamera(): void {
     const enemies = this.phase?.enemies.filter((e) => e.alive) ?? [];
     const xs = [this.player.x, this.player.x, ...enemies.map((e) => e.x)];
-    this.arena.follow(xs.reduce((a, b) => a + b, 0) / xs.length);
+    this.arena.follow(xs.reduce((a, b) => a + b, 0) / xs.length, this.player.x);
   }
 
   private checkEnd(dt: number): void {
@@ -395,6 +402,7 @@ export class CombatController implements CombatWorld {
   dispose(): void {
     this.paused = true;
     this.input.dispose();
+    this.pad?.dispose();
     this.hud.dispose();
     document.body.classList.remove('arena-glitch');
     this.arena.scene.dispose();

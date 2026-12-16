@@ -1,5 +1,8 @@
 import './style.css';
 import { Game } from './engine/Game';
+import { applyTouchClass } from './ui/touch/device';
+
+applyTouchClass();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;

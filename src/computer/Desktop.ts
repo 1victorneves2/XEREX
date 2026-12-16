@@ -10,6 +10,7 @@ import type { FSFile } from './FileSystem';
 import type { Hints } from './Hints';
 import { triggerGlitch } from '../ui/Glitch';
 import { Sfx } from '../ui/Sfx';
+import { IS_TOUCH } from '../ui/touch/device';
 
 export interface DesktopDeps {
   story: StoryState;
@@ -29,6 +30,23 @@ export interface DesktopHooks {
 
 type AppId = 'taskmanager' | 'explorer' | 'messenger' | 'trash';
 
+interface AppInfo {
+  id: AppId;
+  glyph: string;
+  label: string;
+  open: (d: Desktop) => void;
+}
+
+const APPS: AppInfo[] = [
+  { id: 'taskmanager', glyph: '▤', label: 'Gerenciador de Tarefas', open: (d) => d.openTaskManager() },
+  { id: 'explorer', glyph: '🗂', label: 'Arquivos', open: (d) => d.openExplorer() },
+  { id: 'messenger', glyph: '💬', label: 'Mensagens', open: (d) => d.openMessenger() },
+  { id: 'trash', glyph: '🗑', label: 'Lixeira', open: (d) => d.openTrash() },
+];
+
+/** No celular o jogador "se levanta" da cadeira; no PC sai do computador. */
+const EXIT_LABEL = IS_TOUCH ? 'Levantar' : 'Sair do computador';
+
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
@@ -40,7 +58,8 @@ export class Desktop {
   private deps: DesktopDeps;
   private hooks: DesktopHooks;
   private area: HTMLDivElement;
-  private icons = new Map<AppId, HTMLButtonElement>();
+  /** Botões de cada app: o ícone da área de trabalho e o atalho da barra (modo compacto). */
+  private icons = new Map<AppId, HTMLButtonElement[]>();
   private taskManager: TaskManager | null = null;
   private explorer: FileExplorer | null = null;
   private messenger: Messenger | null = null;
@@ -102,20 +121,43 @@ export class Desktop {
   private buildIcons(): void {
     const icons = document.createElement('div');
     icons.className = 'os-icons';
-    const add = (id: AppId | null, glyph: string, label: string, onOpen: () => void) => {
+    for (const app of APPS) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'os-icon';
-      b.innerHTML = `<span class="os-icon-glyph">${glyph}<span class="os-badge"></span></span><span class="os-icon-label">${label}</span>`;
-      b.addEventListener('click', onOpen);
-      if (id) this.icons.set(id, b);
+      b.innerHTML = `<span class="os-icon-glyph">${app.glyph}<span class="os-badge"></span></span><span class="os-icon-label">${app.label}</span>`;
+      b.addEventListener('click', () => app.open(this));
+      this.addAppButton(app.id, b);
       icons.appendChild(b);
-    };
-    add('taskmanager', '▤', 'Gerenciador de Tarefas', () => this.openTaskManager());
-    add('explorer', '🗂', 'Arquivos', () => this.openExplorer());
-    add('messenger', '💬', 'Mensagens', () => this.openMessenger());
-    add('trash', '🗑', 'Lixeira', () => this.openTrash());
+    }
     this.area.appendChild(icons);
+  }
+
+  private addAppButton(id: AppId, b: HTMLButtonElement): void {
+    const list = this.icons.get(id) ?? [];
+    list.push(b);
+    this.icons.set(id, list);
+  }
+
+  /**
+   * Atalhos dos apps na barra de tarefas. Só aparecem no modo compacto, onde as
+   * janelas ocupam a tela inteira e escondem os ícones da área de trabalho.
+   */
+  private buildDock(): HTMLDivElement {
+    const dock = document.createElement('div');
+    dock.className = 'os-dock';
+    for (const app of APPS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'os-dock-btn';
+      b.title = app.label;
+      b.setAttribute('aria-label', app.label);
+      b.innerHTML = `<span class="os-icon-glyph">${app.glyph}<span class="os-badge"></span></span>`;
+      b.addEventListener('click', () => app.open(this));
+      this.addAppButton(app.id, b);
+      dock.appendChild(b);
+    }
+    return dock;
   }
 
   private buildTaskbar(): void {
@@ -124,7 +166,7 @@ export class Desktop {
 
     const start = document.createElement('span');
     start.className = 'os-start';
-    start.textContent = '❄ Snowdrop';
+    start.innerHTML = '❄ <span class="os-start-txt">Snowdrop</span>';
 
     this.evidenceBtn = document.createElement('button');
     this.evidenceBtn.type = 'button';
@@ -143,7 +185,7 @@ export class Desktop {
     const exit = document.createElement('button');
     exit.type = 'button';
     exit.className = 'os-btn os-exit';
-    exit.textContent = '⏻ Sair do computador';
+    exit.innerHTML = `<span class="os-exit-ico">⏻</span> <span class="os-exit-txt">${EXIT_LABEL}</span>`;
     exit.addEventListener('click', () => {
       if (!this.locked) this.hooks.onExit();
     });
@@ -151,7 +193,7 @@ export class Desktop {
 
     const spacer = document.createElement('span');
     spacer.className = 'os-spacer';
-    bar.append(start, this.evidenceBtn, spacer, mem, this.clockEl, exit);
+    bar.append(start, this.buildDock(), this.evidenceBtn, spacer, mem, this.clockEl, exit);
     this.el.appendChild(bar);
   }
 
@@ -203,10 +245,17 @@ export class Desktop {
 
   /** Mostra (ou tira) o aviso de que há conversa esperando o jogador voltar às Mensagens. */
   setChatWaiting(waiting: boolean): void {
-    const icon = this.icons.get('messenger');
-    if (!icon || icon.classList.contains('waiting') === waiting) return;
-    icon.classList.toggle('waiting', waiting);
-    if (waiting) this.toast('💬 Conversa pausada', 'Termine nos Arquivos e clique em Mensagens para continuar.', '#46f08a', () => this.openMessenger());
+    const icons = this.icons.get('messenger');
+    if (!icons || icons[0].classList.contains('waiting') === waiting) return;
+    icons.forEach((icon) => icon.classList.toggle('waiting', waiting));
+    if (waiting)
+      this.toast(
+        '💬 Conversa pausada',
+        `Termine nos Arquivos e ${IS_TOUCH ? 'toque' : 'clique'} em Mensagens para continuar.`,
+        '#46f08a',
+        () => this.openMessenger(),
+        'chat',
+      );
   }
 
   // ---------- Estado visual ----------
@@ -214,20 +263,26 @@ export class Desktop {
   private paintHints(): void {
     // Com a janela do app já aberta, o ícone não pisca: a dica continua dentro da janela.
     const open: Record<string, unknown> = { taskmanager: this.taskManager, explorer: this.explorer, messenger: this.messenger };
-    for (const [id, el] of this.icons) el.classList.toggle('hint', this.deps.hints.has(`app:${id}`) && !open[id]);
+    for (const [id, list] of this.icons)
+      for (const el of list) {
+        el.classList.toggle('hint', this.deps.hints.has(`app:${id}`) && !open[id]);
+        el.classList.toggle('open', !!open[id]);
+      }
   }
 
   private paintBadges(): void {
-    const badge = this.icons.get('messenger')?.querySelector('.os-badge') as HTMLElement | null;
-    if (!badge) return;
     const n = this.messenger ? 0 : this.deps.chat.unread;
-    badge.textContent = n ? String(n) : '';
-    badge.classList.toggle('visible', n > 0);
+    for (const icon of this.icons.get('messenger') ?? []) {
+      const badge = icon.querySelector<HTMLElement>('.os-badge');
+      if (!badge) continue;
+      badge.textContent = n ? String(n) : '';
+      badge.classList.toggle('visible', n > 0);
+    }
   }
 
   private paintEvidence(): void {
     const { evidence } = this.deps;
-    this.evidenceBtn.innerHTML = `🔎 Pistas <b>${evidence.count}/${evidence.total}</b>`;
+    this.evidenceBtn.innerHTML = `🔎 <span class="os-ev-txt">Pistas</span> <b>${evidence.count}/${evidence.total}</b>`;
   }
 
   // ---------- Apps ----------
@@ -249,6 +304,7 @@ export class Desktop {
       },
     });
     if (!this.deps.story.has('sherexFound')) this.taskManager.element.classList.add('hint-sherex');
+    this.paintHints();
   }
 
   openExplorer(): void {
@@ -262,6 +318,7 @@ export class Desktop {
         this.paintHints();
       },
     });
+    this.paintHints();
   }
 
   /** Lixeira: abre o app Arquivos direto na pasta Lixeira. */
@@ -274,11 +331,14 @@ export class Desktop {
   openMessenger(): void {
     if (this.messenger) return this.messenger.focus();
     this.deps.hints.remove('app:messenger');
+    // As notificações de conversa já não fazem sentido com as Mensagens abertas
+    this.toasts.querySelectorAll('.os-toast.chat').forEach((t) => t.remove());
     this.messenger = new Messenger(this.area, this.deps.chat, () => {
       this.messenger = null;
       this.paintHints();
       this.paintBadges();
     });
+    this.paintHints();
     this.paintBadges();
   }
 
@@ -387,7 +447,7 @@ export class Desktop {
   async collapse(): Promise<void> {
     this.locked = true;
     this.exitBtn.disabled = true;
-    this.exitBtn.textContent = '⏻ Sistema travado';
+    this.exitBtn.querySelector('.os-exit-txt')!.textContent = IS_TOUCH ? 'Travado' : 'Sistema travado';
     this.deps.hints.set([]);
     this.openMessenger();
     this.messenger?.element.classList.add('os-survivor');
@@ -437,7 +497,7 @@ export class Desktop {
     const c = CHARACTERS[from as keyof typeof CHARACTERS];
     const last = this.deps.chat.messages[this.deps.chat.messages.length - 1];
     Sfx.message();
-    this.toast(`💬 ${c.name}`, last.text, c.color, () => this.openMessenger());
+    this.toast(`💬 ${c.name}`, last.text, c.color, () => this.openMessenger(), 'chat');
     this.deps.hints.add('app:messenger');
   }
 
@@ -454,9 +514,10 @@ export class Desktop {
   }
 
   /** Notificação no canto da tela. */
-  toast(title: string, text: string, color: string, onClick?: () => void): void {
+  toast(title: string, text: string, color: string, onClick?: () => void, kind?: string): void {
     const t = document.createElement('div');
     t.className = 'os-toast';
+    if (kind) t.classList.add(kind);
     t.style.setProperty('--c', color);
     t.innerHTML = '<b></b><span></span>';
     t.querySelector('b')!.textContent = title;
