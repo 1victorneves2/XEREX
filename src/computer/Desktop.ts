@@ -1,34 +1,56 @@
 import type { StoryState } from '../story/StoryState';
+import type { Chat } from '../story/Chat';
+import { CHARACTERS } from '../story/Characters';
+import { EVIDENCE, type EvidenceLog } from '../story/Evidence';
 import { OSWindow } from './OSWindow';
 import { TaskManager, TOTAL_MEMORY_GB } from './TaskManager';
+import { Messenger } from './Messenger';
+import { FileExplorer } from './FileExplorer';
+import type { FSFile } from './FileSystem';
+import type { Hints } from './Hints';
 import { triggerGlitch } from '../ui/Glitch';
 import { Sfx } from '../ui/Sfx';
+
+export interface DesktopDeps {
+  story: StoryState;
+  chat: Chat;
+  evidence: EvidenceLog;
+  hints: Hints;
+}
 
 export interface DesktopHooks {
   /** Jogador clicou em "Sair do computador". */
   onExit: () => void;
-  /** Pede um glitch também no mundo 3D (tela/luz do monitor). */
-  onWorldGlitch: () => void;
+  /** Pede um glitch também no mundo 3D (tela, luz e RGB). */
+  onWorldGlitch: (ms?: number) => void;
+  /** Um arquivo foi aberto no app Arquivos. */
+  onOpenFile: (file: FSFile) => void;
 }
 
+type AppId = 'taskmanager' | 'explorer' | 'messenger';
+
 /**
- * Área de trabalho do sistema fictício "Snowdrop OS":
- * ícones, alerta de memória, barra de tarefas com relógio e botão de sair.
+ * Área de trabalho do sistema fictício "Snowdrop OS": ícones, alerta de
+ * memória, notificações, barra de tarefas com pistas, relógio e botão de sair.
  */
 export class Desktop {
   readonly el: HTMLDivElement;
-  private story: StoryState;
+  private deps: DesktopDeps;
   private hooks: DesktopHooks;
   private area: HTMLDivElement;
+  private icons = new Map<AppId, HTMLButtonElement>();
   private taskManager: TaskManager | null = null;
-  private taskIcon!: HTMLButtonElement;
+  private explorer: FileExplorer | null = null;
+  private messenger: Messenger | null = null;
   private notice: HTMLDivElement | null = null;
+  private toasts!: HTMLDivElement;
+  private evidenceBtn!: HTMLButtonElement;
   private clockEl!: HTMLSpanElement;
   private clockTimer = 0;
   private minutes = 3 * 60 + 17; // 03:17 da madrugada
 
-  constructor(parent: HTMLElement, story: StoryState, hooks: DesktopHooks) {
-    this.story = story;
+  constructor(parent: HTMLElement, deps: DesktopDeps, hooks: DesktopHooks) {
+    this.deps = deps;
     this.hooks = hooks;
     this.el = document.createElement('div');
     this.el.className = 'os';
@@ -39,7 +61,19 @@ export class Desktop {
 
     this.buildIcons();
     this.buildTaskbar();
+    this.toasts = document.createElement('div');
+    this.toasts.className = 'os-toasts';
+    this.el.appendChild(this.toasts);
     this.showMemoryNotice();
+
+    deps.hints.onChange(() => this.paintHints());
+    deps.chat.onChange(() => this.paintBadges());
+    deps.chat.onMessage((m) => this.onChatMessage(m.from));
+    deps.evidence.onCollect((id) => this.onEvidence(id));
+    deps.story.waitFor('activityLogRead').then(() => this.explorer?.refresh());
+    this.paintHints();
+    this.paintBadges();
+    this.paintEvidence();
   }
 
   /** Chamado ao abrir o computador. */
@@ -58,24 +92,20 @@ export class Desktop {
   private buildIcons(): void {
     const icons = document.createElement('div');
     icons.className = 'os-icons';
-    this.taskIcon = this.icon('▤', 'Gerenciador de Tarefas', () => this.openTaskManager());
-    this.taskIcon.classList.add('hint');
-    icons.append(
-      this.taskIcon,
-      this.icon('🗑', 'Lixeira', () => this.messageBox('Lixeira', 'A lixeira está vazia.')),
-    );
+    const add = (id: AppId | null, glyph: string, label: string, onOpen: () => void) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'os-icon';
+      b.innerHTML = `<span class="os-icon-glyph">${glyph}<span class="os-badge"></span></span><span class="os-icon-label">${label}</span>`;
+      b.addEventListener('click', onOpen);
+      if (id) this.icons.set(id, b);
+      icons.appendChild(b);
+    };
+    add('taskmanager', '▤', 'Gerenciador de Tarefas', () => this.openTaskManager());
+    add('explorer', '🗂', 'Arquivos', () => this.openExplorer());
+    add('messenger', '💬', 'Mensagens', () => this.openMessenger());
+    add(null, '🗑', 'Lixeira', () => this.messageBox('Lixeira', 'A lixeira está vazia.'));
     this.area.appendChild(icons);
-  }
-
-  private icon(glyph: string, label: string, onOpen: () => void): HTMLButtonElement {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'os-icon';
-    b.innerHTML = `<span class="os-icon-glyph">${glyph}</span><span class="os-icon-label">${label}</span>`;
-    b.addEventListener('dblclick', onOpen);
-    // Clique simples também abre: menos atrito no jogo
-    b.addEventListener('click', onOpen);
-    return b;
   }
 
   private buildTaskbar(): void {
@@ -85,6 +115,11 @@ export class Desktop {
     const start = document.createElement('span');
     start.className = 'os-start';
     start.textContent = '❄ Snowdrop';
+
+    this.evidenceBtn = document.createElement('button');
+    this.evidenceBtn.type = 'button';
+    this.evidenceBtn.className = 'os-evidence';
+    this.evidenceBtn.addEventListener('click', () => this.openEvidence());
 
     const mem = document.createElement('span');
     mem.className = 'os-tray-mem';
@@ -102,7 +137,7 @@ export class Desktop {
 
     const spacer = document.createElement('span');
     spacer.className = 'os-spacer';
-    bar.append(start, spacer, mem, this.clockEl, exit);
+    bar.append(start, this.evidenceBtn, spacer, mem, this.clockEl, exit);
     this.el.appendChild(bar);
   }
 
@@ -122,17 +157,33 @@ export class Desktop {
     this.minutes++;
   }
 
-  // ---------- Ações ----------
+  // ---------- Estado visual ----------
 
-  private openTaskManager(): void {
-    if (this.taskManager) {
-      this.taskManager.focus();
-      return;
-    }
-    this.taskIcon.classList.remove('hint');
+  private paintHints(): void {
+    for (const [id, el] of this.icons) el.classList.toggle('hint', this.deps.hints.has(`app:${id}`));
+  }
+
+  private paintBadges(): void {
+    const badge = this.icons.get('messenger')?.querySelector('.os-badge') as HTMLElement | null;
+    if (!badge) return;
+    const n = this.messenger ? 0 : this.deps.chat.unread;
+    badge.textContent = n ? String(n) : '';
+    badge.classList.toggle('visible', n > 0);
+  }
+
+  private paintEvidence(): void {
+    const { evidence } = this.deps;
+    this.evidenceBtn.innerHTML = `🔎 Pistas <b>${evidence.count}/${evidence.total}</b>`;
+  }
+
+  // ---------- Apps ----------
+
+  openTaskManager(): void {
+    if (this.taskManager) return this.taskManager.focus();
+    this.deps.hints.remove('app:taskmanager');
     this.notice?.remove();
     this.notice = null;
-    this.story.set('taskManagerOpened');
+    this.deps.story.set('taskManagerOpened');
     this.taskManager = new TaskManager(this.area, {
       onSelectXerex: () => this.onSelectXerex(),
       onKillXerex: () => this.onKillXerex(),
@@ -140,23 +191,55 @@ export class Desktop {
         this.messageBox('Gerenciador de Tarefas', `${name} não é o problema. Algo bem maior está consumindo a memória.`),
       onClose: () => (this.taskManager = null),
     });
-    if (!this.story.has('xerexFound')) this.taskManager.element.classList.add('hint-xerex');
+    if (!this.deps.story.has('xerexFound')) this.taskManager.element.classList.add('hint-xerex');
   }
+
+  openExplorer(): void {
+    if (this.explorer) return this.explorer.focus();
+    this.deps.hints.remove('app:explorer');
+    this.deps.story.set('explorerOpened');
+    this.explorer = new FileExplorer(this.area, this.deps.story, this.deps.hints, {
+      onOpenFile: (file) => this.hooks.onOpenFile(file),
+      onClose: () => (this.explorer = null),
+    });
+  }
+
+  openMessenger(): void {
+    if (this.messenger) return this.messenger.focus();
+    this.deps.hints.remove('app:messenger');
+    this.messenger = new Messenger(this.area, this.deps.chat, () => {
+      this.messenger = null;
+      this.paintBadges();
+    });
+    this.paintBadges();
+  }
+
+  private openEvidence(): void {
+    Sfx.click();
+    const w = new OSWindow(this.area, { title: 'Pistas', icon: '🔎', width: 400, x: 40, y: 60 });
+    w.el.classList.add('ev-window');
+    w.body.innerHTML = EVIDENCE.map((e, i) => {
+      const got = this.deps.evidence.has(e.id);
+      return `<div class="ev-item ${got ? 'got' : ''}"><span class="ev-n">${i + 1}</span><div><b>${got ? e.title : '???'}</b><small>${got ? e.description : 'Ainda não encontrada.'}</small></div></div>`;
+    }).join('');
+  }
+
+  // ---------- Eventos da história ----------
 
   /** Glitch 1: a tela pisca quando o jogador abre o processo XEREX. */
   private onSelectXerex(): void {
     this.taskManager?.element.classList.remove('hint-xerex');
-    if (!this.story.set('xerexFound')) return;
-    this.hooks.onWorldGlitch();
+    if (!this.deps.story.set('xerexFound')) return;
+    this.hooks.onWorldGlitch(1100);
     void triggerGlitch(this.el, 1100);
   }
 
   /** Tentativa de encerrar o XEREX: o sistema impede. */
   private onKillXerex(): void {
-    const first = this.story.set('xerexKillAttempted');
+    const first = this.deps.story.set('xerexKillAttempted');
     Sfx.error();
     if (first) {
-      this.hooks.onWorldGlitch();
+      this.hooks.onWorldGlitch(500);
       void triggerGlitch(this.el, 500, false);
     }
     this.messageBox(
@@ -164,6 +247,65 @@ export class Desktop {
       'Não foi possível finalizar <b>XEREX</b>.<br>Acesso negado.<br><small>O processo está protegido por outro processo.</small>',
       true,
     );
+  }
+
+  /** Glitch 2: chamado quando o Craude adultera a mensagem do Grok. */
+  tamperGlitch(): void {
+    this.hooks.onWorldGlitch(700);
+    const target = this.messenger?.element ?? this.el;
+    void triggerGlitch(target, 700);
+  }
+
+  /** Glitch 3: a interface revela GRINGO_TOKEN por um instante. */
+  async gringoGlitch(): Promise<void> {
+    const flash = document.createElement('div');
+    flash.className = 'os-gringo';
+    flash.innerHTML = '<span data-text="GRINGO_TOKEN">GRINGO_TOKEN</span>';
+    this.el.appendChild(flash);
+    this.hooks.onWorldGlitch(1500);
+    await triggerGlitch(this.el, 1500);
+    flash.remove();
+  }
+
+  private onChatMessage(from: string): void {
+    if (this.messenger || from === 'player' || from === 'system') return;
+    const c = CHARACTERS[from as keyof typeof CHARACTERS];
+    const last = this.deps.chat.messages[this.deps.chat.messages.length - 1];
+    Sfx.message();
+    this.toast(`💬 ${c.name}`, last.text, c.color, () => this.openMessenger());
+    this.deps.hints.add('app:messenger');
+  }
+
+  private onEvidence(id: string): void {
+    const info = EVIDENCE.find((e) => e.id === id);
+    if (!info) return;
+    Sfx.evidence();
+    this.paintEvidence();
+    this.evidenceBtn.classList.remove('pulse');
+    void this.evidenceBtn.offsetWidth; // reinicia a animação
+    this.evidenceBtn.classList.add('pulse');
+    this.toast(`🔎 Pista coletada (${this.deps.evidence.count}/${this.deps.evidence.total})`, info.title, '#5ad8ff');
+  }
+
+  /** Notificação no canto da tela. */
+  toast(title: string, text: string, color: string, onClick?: () => void): void {
+    const t = document.createElement('div');
+    t.className = 'os-toast';
+    t.style.setProperty('--c', color);
+    t.innerHTML = '<b></b><span></span>';
+    t.querySelector('b')!.textContent = title;
+    t.querySelector('span')!.textContent = text.length > 90 ? text.slice(0, 88) + '…' : text;
+    if (onClick) {
+      t.classList.add('clickable');
+      t.addEventListener('click', () => {
+        t.remove();
+        onClick();
+      });
+    }
+    this.toasts.appendChild(t);
+    while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+    window.setTimeout(() => t.classList.add('leaving'), 4200);
+    window.setTimeout(() => t.remove(), 4700);
   }
 
   private messageBox(title: string, html: string, error = false): void {

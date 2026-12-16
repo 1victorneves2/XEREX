@@ -1,0 +1,19 @@
+/** Personagens da história e como aparecem nas mensagens. */
+export type CharacterId = 'grok' | 'craude' | 'xerex' | 'gringo';
+
+export interface CharacterInfo {
+  name: string;
+  /** Cor de destaque (nome, avatar, bolha). */
+  color: string;
+  /** Letra/símbolo do avatar. */
+  avatar: string;
+  /** Milissegundos por caractere ao "digitar". */
+  typingMsPerChar: number;
+}
+
+export const CHARACTERS: Record<CharacterId, CharacterInfo> = {
+  grok: { name: 'Grok', color: '#46f08a', avatar: 'G', typingMsPerChar: 22 },
+  craude: { name: 'Craude', color: '#ff9a4d', avatar: 'C', typingMsPerChar: 30 },
+  xerex: { name: 'XEREX', color: '#ff4d6d', avatar: 'X', typingMsPerChar: 18 },
+  gringo: { name: 'Gringo', color: '#ffd34d', avatar: '$', typingMsPerChar: 26 },
+};

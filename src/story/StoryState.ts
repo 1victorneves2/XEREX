@@ -2,21 +2,35 @@ import type { EventBus } from '../core/EventBus';
 
 /**
  * Marcos da campanha alcançados pelo jogador.
- * Os próximos marcos (diálogos, pistas, revelação) reagem a estas flags.
+ * Os sistemas (diálogos, pistas, dicas) reagem a estas flags.
  */
 export type StoryFlag =
-  /** Abriu o computador pela primeira vez. */
+  // Ato 1 — 28 GB?!
   | 'computerOpened'
-  /** Abriu o Gerenciador de Tarefas. */
   | 'taskManagerOpened'
-  /** Selecionou o processo XEREX (28 GB) — dispara o glitch 1. */
+  /** Selecionou o processo XEREX (28 GB) — glitch 1. */
   | 'xerexFound'
   /** Tentou finalizar o XEREX e foi impedido. */
-  | 'xerexKillAttempted';
+  | 'xerexKillAttempted'
+  /** Grok mandou o primeiro alerta. */
+  | 'grokContacted'
+  // Ato 2 — A defesa do Craude
+  /** Craude adulterou a mensagem do Grok — glitch 2. */
+  | 'messageTampered'
+  // Ato 3 — A investigação do Grok
+  | 'explorerOpened'
+  | 'hiddenFilesShown'
+  /** Leu o log de atividade do XEREX (pista 2). */
+  | 'activityLogRead'
+  /** Abriu transferencias.dat (pista 3) — glitch 3: GRINGO_TOKEN. */
+  | 'transferFileRead'
+  /** Fim do Marco 4: a investigação apontou para GRINGO_TOKEN. */
+  | 'investigationComplete';
 
 /** Estado da campanha em memória, durante a sessão (persistência fica fora do MVP). */
 export class StoryState {
   private flags = new Set<StoryFlag>();
+  private waiters = new Map<StoryFlag, (() => void)[]>();
   private bus: EventBus;
 
   constructor(bus: EventBus) {
@@ -32,6 +46,18 @@ export class StoryState {
     if (this.flags.has(flag)) return false;
     this.flags.add(flag);
     this.bus.emit('story:flag', { flag });
+    this.waiters.get(flag)?.forEach((resolve) => resolve());
+    this.waiters.delete(flag);
     return true;
+  }
+
+  /** Resolve quando a flag for marcada (imediatamente, se já estiver). */
+  waitFor(flag: StoryFlag): Promise<void> {
+    if (this.flags.has(flag)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const list = this.waiters.get(flag) ?? [];
+      list.push(resolve);
+      this.waiters.set(flag, list);
+    });
   }
 }

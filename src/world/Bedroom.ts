@@ -8,6 +8,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { SpotLight } from '@babylonjs/core/Lights/spotLight';
 import { PALETTE } from '../engine/Scene';
+import { floorPlanks, nightSky, rugPattern } from './Textures';
+import { MAX_LIGHTS } from './build';
 
 /** Dimensões do quarto (metros). Origem no centro do piso. */
 export const ROOM = { width: 6, depth: 5, height: 2.8 };
@@ -46,14 +48,18 @@ export class Bedroom {
     const m = new StandardMaterial(`mat_${name}`, this.scene);
     m.diffuseColor = diffuse;
     m.specularColor = new Color3(1, 1, 1).scale(opts.specular ?? 0.04);
-    m.maxSimultaneousLights = 6; // ambiente + luar + LED + abajur + monitor
+    m.maxSimultaneousLights = MAX_LIGHTS;
     if (opts.emissive) m.emissiveColor = opts.emissive;
     this.mats[name] = m;
     return m;
   }
 
   private createMaterials(): void {
-    this.mat('floor', new Color3(0.3, 0.25, 0.22), { specular: 0.1 });
+    const floor = this.mat('floor', new Color3(1, 1, 1), { specular: 0.12 });
+    const planks = floorPlanks(this.scene);
+    planks.uScale = 2.4;
+    planks.vScale = 2;
+    floor.diffuseTexture = planks;
     this.mat('wall', new Color3(0.32, 0.36, 0.48));
     this.mat('ceiling', new Color3(0.15, 0.16, 0.2));
     this.mat('trim', new Color3(0.1, 0.11, 0.15));
@@ -62,7 +68,8 @@ export class Bedroom {
     this.mat('metal', new Color3(0.12, 0.13, 0.16), { specular: 0.3 });
     this.mat('fabric', new Color3(0.14, 0.18, 0.32));
     this.mat('sheet', new Color3(0.5, 0.55, 0.65));
-    this.mat('rug', new Color3(0.08, 0.12, 0.2));
+    const rug = this.mat('rug', new Color3(1, 1, 1), { specular: 0 });
+    rug.diffuseTexture = rugPattern(this.scene);
     this.mat('book1', new Color3(0.5, 0.12, 0.15));
     this.mat('book2', new Color3(0.12, 0.35, 0.4));
     this.mat('book3', new Color3(0.55, 0.45, 0.2));
@@ -110,7 +117,15 @@ export class Bedroom {
     this.box('wall_left_high', { w: t, h: above, d: win.w, x: wx, y: H - above / 2, z: win.z, mat: this.mats.wall });
 
     // "Céu" atrás da janela + caixilho
-    this.box('window_sky', { w: 0.02, h: win.h, d: win.w, x: wx - 0.08, y: win.y, z: win.z, mat: this.mats.window });
+    const skyMat = this.mats.window;
+    skyMat.emissiveColor = new Color3(0.42, 0.46, 0.55);
+    skyMat.emissiveTexture = nightSky(this.scene);
+    skyMat.disableLighting = true;
+    const sky = MeshBuilder.CreatePlane('window_sky', { width: win.w + 0.2, height: win.h + 0.2 }, this.scene);
+    sky.material = skyMat;
+    sky.parent = this.root;
+    sky.position.set(wx - 0.09, win.y, win.z);
+    sky.rotation.y = -Math.PI / 2;
     this.box('window_bar_v', { w: 0.04, h: win.h, d: 0.04, x: wx + 0.05, y: win.y, z: win.z, mat: this.mats.trim });
     this.box('window_bar_h', { w: 0.04, h: 0.04, d: win.w, x: wx + 0.05, y: win.y, z: win.z, mat: this.mats.trim });
     this.box('window_sill', { w: 0.25, h: 0.05, d: win.w + 0.1, x: wx + 0.12, y: below, z: win.z, mat: this.mats.trim });
@@ -234,5 +249,12 @@ export class Bedroom {
     lamp.specular = Color3.Black();
     lamp.intensity = 0.6;
     lamp.range = 2.5;
+
+    // Luz quente do corredor, entrando por baixo da porta
+    const hall = new PointLight('hall_light', new Vector3(-0.4, 0.5, -ROOM.depth / 2 + 0.35), this.scene);
+    hall.diffuse = PALETTE.warm;
+    hall.specular = Color3.Black();
+    hall.intensity = 0.9;
+    hall.range = 2.2;
   }
 }
