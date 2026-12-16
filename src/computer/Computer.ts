@@ -14,6 +14,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { PALETTE } from '../engine/Scene';
+import { IS_TOUCH } from '../ui/touch/device';
 
 /** Posição x do monitor em relação ao centro da mesa (deixa espaço ao gabinete). */
 const MONITOR_X = -0.12;
@@ -243,7 +244,7 @@ export class Computer {
     ctx.fillText('SNOWDROP OS', w / 2, h / 2 - 10);
     ctx.font = '28px monospace';
     ctx.fillStyle = '#9fdcff';
-    ctx.fillText('sessão bloqueada — pressione E', w / 2, h / 2 + 50);
+    ctx.fillText(IS_TOUCH ? 'sessão bloqueada — toque em Usar' : 'sessão bloqueada — pressione E', w / 2, h / 2 + 50);
     ctx.font = '22px monospace';
     ctx.fillStyle = '#3b6d8c';
     ctx.fillText('memória em uso: 30.1 GB / 32 GB', w / 2, h - 40);
