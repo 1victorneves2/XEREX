@@ -2,6 +2,8 @@ import { UniversalCamera } from '@babylonjs/core/Cameras/universalCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { EventBus } from '../core/EventBus';
+import { IS_TOUCH } from '../ui/touch/device';
+import { TouchCameraInput, type TouchSticks } from '../ui/touch/TouchCameraInput';
 
 /** Altura dos olhos do jogador, em metros. */
 export const EYE_HEIGHT = 1.65;
@@ -11,6 +13,8 @@ export const EYE_HEIGHT = 1.65;
  * - WASD (e setas) para andar
  * - mouse para olhar, com Pointer Lock (clique no canvas)
  * - colisões com paredes e móveis + gravidade
+ * No celular (IS_TOUCH) não há Pointer Lock: joystick e arraste na tela
+ * entram pela `TouchCameraInput` (ver `useTouchControls`).
  */
 export class PlayerController {
   readonly camera: UniversalCamera;
@@ -48,11 +52,18 @@ export class PlayerController {
     // Remove o controle por toque/roda que não usamos no desktop
     cam.inputs.removeByType('FreeCameraTouchInput');
     cam.inputs.removeByType('FreeCameraMouseWheelInput');
+    // No celular o olhar vem do arraste na camada de toque (sem Pointer Lock)
+    if (IS_TOUCH) cam.inputs.removeByType('FreeCameraMouseInput');
 
     cam.attachControl(canvas, true);
     this.camera = cam;
 
     this.setupPointerLock();
+  }
+
+  /** Liga os controles de toque (joystick + arrastar para olhar) na câmera. */
+  useTouchControls(sticks: TouchSticks): void {
+    this.camera.inputs.add(new TouchCameraInput(sticks));
   }
 
   /** Ativa/desativa o controle do jogador (útil para telas do computador e cutscenes). */
@@ -142,10 +153,12 @@ export class PlayerController {
 
   requestPointerLock(): void {
     this.focusCanvas();
+    if (IS_TOUCH) return; // no celular não existe mouse para travar
     if (!this.isPointerLocked) this.canvas.requestPointerLock?.();
   }
 
   private setupPointerLock(): void {
+    if (IS_TOUCH) return;
     this.canvas.addEventListener('click', () => {
       if (this.enabled) this.requestPointerLock();
     });

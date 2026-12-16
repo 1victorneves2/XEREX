@@ -22,6 +22,9 @@ import { DuoBossPhase } from '../combat/phases/DuoBossPhase';
 import { GringoBossPhase } from '../combat/phases/GringoBossPhase';
 import type { CombatStats, EndingKind } from '../combat/CombatController';
 import { EndingScreen } from '../story/Endings';
+import { IS_TOUCH } from '../ui/touch/device';
+import { TouchExplore } from '../ui/touch/TouchExplore';
+import { enterImmersive } from '../ui/touch/immersive';
 
 type GameMode = 'explore' | 'computer' | 'transition' | 'cutscene';
 
@@ -53,9 +56,17 @@ export class Game {
   combat: CombatController | null = null;
   private uiRoot: HTMLElement;
   private endings: EndingScreen;
+  /** Controles na tela da exploração (só no celular/tablet). */
+  readonly touch: TouchExplore | null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
-    this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true }, true);
+    // No celular limita a resolução a 2× (telas 3×) para não pesar a GPU
+    this.engine = new Engine(
+      canvas,
+      true,
+      { preserveDrawingBuffer: false, stencil: true, limitDeviceRatio: IS_TOUCH ? 2 : undefined },
+      true,
+    );
     this.scene = createBaseScene(this.engine);
     this.uiRoot = uiRoot;
     this.story = new StoryState(this.bus);
@@ -66,7 +77,7 @@ export class Game {
     this.computer = new Computer(this.scene, this.rgb, DESK_POSITION);
     this.player = new PlayerController(this.scene, canvas, this.bus, SPAWN.position, SPAWN.lookAt);
 
-    this.hud = new HUD(uiRoot, this.bus, () => this.player.requestPointerLock());
+    this.hud = new HUD(uiRoot, this.bus, () => this.onPlayPressed());
     this.computerUI = new ComputerUI(
       uiRoot,
       { story: this.story, chat: this.chat, evidence: this.evidence, hints: this.hints },
@@ -90,10 +101,13 @@ export class Game {
       if (!this.computerUI.opened) this.bus.emit('toast', { text: '💬 Nova mensagem no computador.' });
     });
 
-    this.interaction = new InteractionSystem(this.scene, this.player.camera, this.bus, (item) =>
-      this.hud.setPrompt(item?.label ?? null),
-    );
+    this.interaction = new InteractionSystem(this.scene, this.player.camera, this.bus, (item) => {
+      this.hud.setPrompt(item?.label ?? null);
+      this.touch?.setInteract(item?.label ?? null);
+    });
     this.interaction.register({ id: 'computer', label: 'Usar computador', meshes: this.computer.interactMeshes });
+
+    this.touch = IS_TOUCH ? this.createTouch(uiRoot) : null;
 
     this.bus.on('interact', ({ id }) => {
       if (id === 'computer') void this.openComputer();
@@ -122,10 +136,47 @@ export class Game {
       this.hud.setVisible(false);
       void this.finishGame(final, null);
     } else if (arena !== null) {
-      this.mode = 'cutscene';
+      this.setMode('cutscene');
       this.hud.setVisible(false);
       void this.transition.showTitleCard(arena === "treino");
     }
+  }
+
+  /** Muda o modo do jogo e mostra/esconde os controles de toque de acordo. */
+  private setMode(mode: GameMode): void {
+    this.mode = mode;
+    this.syncTouch();
+  }
+
+  /** Celular: controles de toque só aparecem explorando o quarto, fora da pausa. */
+  private syncTouch(): void {
+    this.touch?.setVisible(this.mode === 'explore' && !this.hud.isPaused && !this.combat);
+  }
+
+  /** Cria os controles de toque e liga pausa/"Usar" (sem Pointer Lock no celular). */
+  private createTouch(uiRoot: HTMLElement): TouchExplore {
+    const touch = new TouchExplore(uiRoot, {
+      onUse: () => this.interaction.interactCurrent(),
+      onPause: () => this.hud.setPaused(true),
+    });
+    this.player.useTouchControls(touch);
+    this.hud.onPauseChange(() => this.syncTouch());
+    // Saiu do app / bloqueou a tela: pausa para não andar sozinho
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.mode === 'explore') this.hud.setPaused(true);
+    });
+    return touch;
+  }
+
+  /** "Clique/Toque para jogar" e "Continuar". */
+  private onPlayPressed(): void {
+    if (!IS_TOUCH) {
+      this.player.requestPointerLock();
+      return;
+    }
+    enterImmersive();
+    this.hud.setPaused(false);
+    this.player.focusCanvas();
   }
 
   /** Troca o quarto pela arena digital e começa a luta. */
@@ -133,7 +184,7 @@ export class Game {
     if (this.combat) return;
     const arenaParam = new URLSearchParams(location.search).get('arena');
     const sandbox = arenaParam === 'treino';
-    this.mode = 'cutscene';
+    this.setMode('cutscene');
     this.player.releasePointerLock();
     this.player.setEnabled(false);
     this.interaction.setActive(false);
@@ -154,7 +205,7 @@ export class Game {
    * para o monitor (que mostra o resultado) e a sequência final começa.
    */
   private async finishGame(kind: EndingKind, stats: CombatStats | null): Promise<void> {
-    this.mode = 'cutscene';
+    this.setMode('cutscene');
     await this.transition.whiteout();
     if (this.combat) {
       this.combat.dispose();
@@ -194,7 +245,7 @@ export class Game {
 
   /** Grok abriu o portal: a câmera é puxada para dentro do monitor. */
   private async enterPortal(): Promise<void> {
-    this.mode = 'cutscene';
+    this.setMode('cutscene');
     this.alarmLocked = false;
     this.rgb.alarm = false;
     this.computer.drawPortalScreen();
@@ -215,31 +266,33 @@ export class Game {
   /** Senta diante do monitor e abre o sistema fictício. */
   async openComputer(): Promise<void> {
     if (this.mode !== 'explore') return;
-    this.mode = 'transition';
+    this.setMode('transition');
     this.interaction.setActive(false);
     this.hud.setComputerMode(true);
     this.player.releasePointerLock();
     await this.player.enterFixedView(this.computer.viewPoint, this.computer.screenCenter);
     this.story.set('computerOpened');
     this.computerUI.open();
-    this.mode = 'computer';
+    this.setMode('computer');
     this.bus.emit('computer:open');
   }
 
   /**
    * Fecha o sistema e devolve o controle.
    * @param relock true quando vem de um clique (o navegador permite travar o mouse de novo).
+   *   No celular não há mouse para travar: volta direto a explorar.
    */
   async closeComputer(relock: boolean): Promise<void> {
     if (this.mode !== 'computer') return;
-    this.mode = 'transition';
+    this.setMode('transition');
     this.computerUI.close();
     if (relock) this.player.requestPointerLock();
     await this.player.leaveFixedView();
     this.hud.setComputerMode(false);
-    if (!relock || !this.player.isPointerLocked) this.hud.setPaused(!this.player.isPointerLocked);
+    if (IS_TOUCH) this.hud.setPaused(false);
+    else if (!relock || !this.player.isPointerLocked) this.hud.setPaused(!this.player.isPointerLocked);
     this.interaction.setActive(true);
-    this.mode = 'explore';
+    this.setMode('explore');
     this.bus.emit('computer:close');
   }
 }
