@@ -13,7 +13,8 @@ let zCounter = 10;
 
 /**
  * Janela simples do sistema fictício: barra de título arrastável,
- * botão de fechar e foco ao clicar.
+ * botão de fechar e foco ao clicar. No modo compacto (celular/tablet) o CSS
+ * maximiza a janela e o arraste fica desligado.
  */
 export class OSWindow {
   readonly el: HTMLDivElement;
@@ -35,6 +36,7 @@ export class OSWindow {
     closeBtn.className = 'os-window-close';
     closeBtn.type = 'button';
     closeBtn.title = 'Fechar';
+    closeBtn.setAttribute('aria-label', 'Fechar');
     closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -67,6 +69,8 @@ export class OSWindow {
   private enableDrag(handle: HTMLElement, bounds: HTMLElement): void {
     handle.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('button')) return;
+      // No celular as janelas ficam maximizadas: nada de arrastar
+      if (this.el.closest('.compact')) return;
       const startX = e.clientX, startY = e.clientY;
       const left = this.el.offsetLeft, top = this.el.offsetTop;
       const move = (ev: PointerEvent) => {

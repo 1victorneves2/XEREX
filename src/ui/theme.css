@@ -45,6 +45,13 @@
   --blur: blur(10px);
   --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 
+  /* Celular: bordas seguras (entalhe, barra de gestos) e área mínima de toque */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --tap: 44px;
+
   /* Compatibilidade com nomes antigos */
   --cyan: var(--c-cyan);
   --cyan-dim: rgba(90, 216, 255, 0.35);
