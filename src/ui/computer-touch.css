@@ -1,0 +1,268 @@
+/*
+ * Snowdrop OS no celular e no tablet ("modo compacto").
+ * O ComputerUI coloca a classe `compact` em `.computer-ui` em aparelhos de toque
+ * (IS_TOUCH) ou em telas pequenas. No PC, nada aqui muda o visual.
+ *
+ * - O monitor ocupa a tela toda (respeitando as bordas seguras do aparelho).
+ * - Janelas de app abrem maximizadas, com barra de título alta e "×" de 48px.
+ * - Caixas de mensagem viram cartões centrais; a transferência, um cartão no topo.
+ * - A barra de tarefas ganha atalhos dos apps (dock) e o botão "Levantar".
+ */
+
+/* Atalhos da barra: só existem no modo compacto */
+.os-dock { display: none; }
+
+.computer-ui.compact {
+  --os-bar-h: 58px;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  background: #01030a;
+  -webkit-tap-highlight-color: transparent;
+}
+.computer-ui.compact .computer-frame {
+  width: 100%; height: 100%; max-height: none; aspect-ratio: auto;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.computer-ui.compact .computer-frame::after { box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.5); }
+.computer-ui.compact button,
+.computer-ui.compact label { touch-action: manipulation; -webkit-touch-callout: none; }
+
+/* ===== Área de trabalho: ícones grandes em grade ===== */
+.compact .os::before { font-size: min(220px, 50vmin); }
+.compact .os-icons {
+  left: 12px; right: 12px; top: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px;
+}
+.compact .os-icon {
+  width: auto; min-height: 100px; padding: 10px 4px; justify-content: flex-start;
+  font-size: 13px; line-height: 1.25;
+}
+.compact .os-icon .os-icon-glyph { width: 58px; height: 58px; font-size: 30px; border-radius: 16px; }
+.compact .os-icon:active { background: rgba(90, 216, 255, 0.16); border-color: rgba(90, 216, 255, 0.4); }
+
+/* Alerta de memória e notificações: acima da barra, na largura da tela */
+.compact .os-notice {
+  left: 12px; right: 12px; width: auto; max-width: 440px; margin-left: auto;
+  bottom: calc(var(--os-bar-h) + 12px); font-size: 14px; z-index: 5;
+}
+.compact .os-toasts {
+  left: 10px; right: 10px; bottom: calc(var(--os-bar-h) + 10px);
+  align-items: flex-end;
+}
+.compact .os-toast { width: min(380px, 100%); font-size: 14px; padding: 12px 14px; }
+/* Tela pequena: no máximo duas notificações empilhadas */
+.compact .os-toast:nth-last-child(n + 3) { display: none; }
+
+/* ===== Barra de tarefas ===== */
+.compact .os-taskbar {
+  height: var(--os-bar-h); gap: 8px; padding: 0 8px;
+  font-size: 13px;
+}
+.compact .os-start { white-space: nowrap; }
+/* Celular deitado: sem espaço para o nome do sistema na barra */
+@media (orientation: landscape) and (max-width: 899px) {
+  .compact .os-start { display: none; }
+}
+.compact .os-dock { display: flex; gap: 4px; }
+.compact .os-dock-btn {
+  position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
+  font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 12px; cursor: pointer;
+}
+.compact .os-dock-btn .os-icon-glyph { width: 38px; height: 38px; font-size: 19px; border-radius: 11px; }
+.compact .os-dock-btn .os-badge { top: -7px; right: -9px; }
+.compact .os-dock-btn:active { background: rgba(90, 216, 255, 0.16); }
+/* App aberto: tracinho embaixo, como num dock */
+.compact .os-dock-btn.open::after {
+  content: ''; position: absolute; left: 50%; bottom: 1px; width: 14px; height: 3px; translate: -50% 0;
+  border-radius: 2px; background: var(--c-cyan); box-shadow: 0 0 8px var(--c-cyan);
+}
+.compact .os-dock-btn.hint .os-icon-glyph { animation: os-pulse 1.4s infinite; }
+.compact .os-dock-btn.waiting .os-icon-glyph { animation: os-pulse 1.4s infinite; outline: 2px solid #46f08a; outline-offset: 2px; }
+
+.compact .os-evidence { min-height: var(--tap); padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.compact .os-tray-mem { white-space: nowrap; gap: 6px; }
+.compact .os-tray-bar { width: 44px; }
+.compact .os-clock { font-size: 13px; }
+.compact .os-exit {
+  min-height: 46px; padding: 0 16px; white-space: nowrap;
+  font: 700 14px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  border-color: color-mix(in srgb, var(--c-cyan) 55%, transparent);
+  box-shadow: inset 0 0 14px rgba(90, 216, 255, 0.12);
+}
+.compact .os-exit-ico { font-size: 17px; color: var(--c-cyan); }
+.compact .os-exit:disabled .os-exit-ico { color: var(--c-red); }
+.compact .os-exit:not(:disabled):active { background: rgba(90, 216, 255, 0.2); }
+
+/* Celular em pé: duas linhas (status em cima; atalhos e "Levantar" embaixo) */
+@media (orientation: portrait) and (max-width: 599px) {
+  .computer-ui.compact { --os-bar-h: 106px; }
+  .compact .os-taskbar {
+    flex-wrap: wrap; align-content: center; column-gap: 10px; row-gap: 4px; padding: 4px 8px 6px;
+  }
+  /* Quebra de linha entre o status e os atalhos */
+  .compact .os-taskbar::after { content: ''; order: 6; flex-basis: 100%; height: 0; }
+  .compact .os-start { order: 1; font-size: 13px; }
+  .compact .os-spacer { order: 2; }
+  .compact .os-tray-mem { order: 3; font-size: 11px; }
+  .compact .os-clock { order: 4; }
+  .compact .os-evidence { order: 5; min-height: 40px; padding: 0 12px; }
+  .compact .os-ev-txt { display: none; }
+  .compact .os-dock { order: 7; height: 50px; align-items: center; }
+  .compact .os-exit { order: 8; margin-left: auto; }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  .compact .os-start-txt { display: none; }
+  .compact .os-dock { gap: 2px; }
+  .compact .os-dock-btn { width: 46px; }
+  .compact .os-exit { padding: 0 12px; }
+}
+
+/* ===== Janelas: maximizadas, barra alta, "×" grande, rolagem por toque ===== */
+.compact .os-window {
+  left: 0 !important; top: 0 !important; right: 0; bottom: 0; width: auto !important;
+  border-width: 0; border-radius: 0; box-shadow: none;
+  background: #070e1e;
+}
+.compact .os-window-bar {
+  min-height: 52px; flex: none; gap: 8px; padding: 4px 4px 4px 16px; cursor: default;
+  font: 600 16px/1.2 var(--font-display); letter-spacing: 0.04em;
+}
+.compact .os-window-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact .os-window-close {
+  width: 48px; height: var(--tap); flex: none; font-size: 28px; font-weight: 400;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.compact .os-window-close:active { background: #ff4d6d; border-color: transparent; }
+.compact .os-window-body {
+  flex: 1; min-height: 0; padding: 14px 16px; font-size: 15px;
+  overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
+.compact .os-btn { min-height: var(--tap); padding: 10px 18px; font-size: 15px; }
+
+/* Caixas de aviso/erro: cartão no centro, com o fundo escurecido */
+.compact .os-window.os-dialog {
+  left: 50% !important; top: 50% !important; right: auto; bottom: auto; translate: -50% -50%;
+  width: min(380px, calc(100% - 24px)) !important; max-height: calc(100% - 24px);
+  border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow), 0 0 0 100vmax rgba(0, 2, 8, 0.55);
+}
+.compact .os-dialog.error { border-color: rgba(255, 77, 109, 0.7); box-shadow: var(--shadow), 0 0 30px rgba(255, 77, 109, 0.25), 0 0 0 100vmax rgba(0, 2, 8, 0.55); }
+.compact .os-dialog .os-window-body { padding: 16px 18px 18px; }
+.compact .os-dialog p { font-size: 15px; }
+.compact .os-dialog .os-btn { min-width: 140px; }
+
+/* Transferência final: cartão no topo, sem cobrir a conversa inteira */
+.compact .os-window.os-transfer {
+  left: auto !important; right: 8px; top: 8px !important; bottom: auto;
+  width: min(360px, calc(100% - 16px)) !important;
+  border: 1px solid rgba(255, 211, 77, 0.55); border-radius: var(--r-lg);
+  box-shadow: var(--shadow), 0 0 24px rgba(255, 211, 77, 0.2);
+}
+.compact .os-transfer .os-window-bar { min-height: 46px; font-size: 14px; }
+.compact .os-transfer .os-window-close { height: 38px; }
+
+/* ===== Gerenciador de Tarefas ===== */
+.compact .tm-summary-row { font-size: 14px; }
+.compact .tm-table { font-size: 14px; }
+.compact .tm-table td { padding: 12px 8px; }
+.compact .tm-table th { padding: 6px 8px; font-size: 12px; }
+.compact .tm-table td:not(:first-child) { font-size: 13px; white-space: nowrap; }
+.compact .tm-table tbody tr:active { background: rgba(90, 216, 255, 0.14); }
+.compact .tm-details { font-size: 14px; min-height: 0; }
+.compact .tm-details span { width: 92px; }
+@media (orientation: portrait) {
+  .compact .tm-actions .os-btn { flex: 1; }
+}
+/* Deitado: tabela à esquerda (rola sozinha), detalhes e botão à direita */
+@media (orientation: landscape) {
+  .compact .os-window-body.tm {
+    display: grid; gap: 10px 14px; overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 36%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'sum sum' 'table det' 'table act';
+  }
+  .compact .tm-summary { grid-area: sum; }
+  .compact .tm-scroll { grid-area: table; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .compact .tm-details { grid-area: det; overflow: auto; }
+  .compact .tm-actions { grid-area: act; align-self: start; }
+  .compact .tm-actions .os-btn { flex: 1; }
+  .compact .tm-table th { position: sticky; top: 0; background: #08132a; }
+}
+
+/* ===== Arquivos ===== */
+.compact .os-window-body.fx { height: auto; overflow: hidden; gap: 12px; }
+.compact .fx-sidebar { width: 160px; overflow-y: auto; overscroll-behavior: contain; gap: 4px; }
+.compact .fx-main { min-height: 0; }
+.compact .fx-files { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; gap: 4px; }
+.compact .fx-folder, .compact .fx-file { min-height: 46px; font-size: 15px; padding: 8px 10px; }
+.compact .fx-folder:active, .compact .fx-file:active { background: rgba(90, 216, 255, 0.16); }
+.compact .fx-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.compact .fx-toggle { min-height: 48px; padding: 8px 6px 0; font-size: 14px; }
+.compact .fx-toggle input { width: 22px; height: 22px; accent-color: var(--c-cyan); }
+.compact .fx-empty { font-size: 14px; }
+/* Em pé: pastas viram "chips" roláveis em cima da lista */
+@media (orientation: portrait) {
+  .compact .os-window-body.fx { flex-direction: column; }
+  .compact .fx-sidebar {
+    width: auto; flex: none; flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    padding: 0 0 10px; border-right: 0; border-bottom: 1px solid rgba(90, 216, 255, 0.15);
+    scrollbar-width: none;
+  }
+  .compact .fx-sidebar::-webkit-scrollbar { display: none; }
+  .compact .fx-folder {
+    width: auto; flex: none; white-space: nowrap; min-height: 42px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px;
+  }
+  .compact .fx-folder.active { border-color: rgba(90, 216, 255, 0.6); }
+  .compact .fx-main { flex: 1; }
+}
+
+/* Visualizador de arquivo: o texto ocupa a janela e rola */
+.compact .fx-viewer:not(.os-dialog) .os-window-body { display: flex; flex-direction: column; overflow: hidden; }
+.compact .fx-viewer pre {
+  flex: 1; min-height: 0; max-height: none; font-size: 13px;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+
+/* ===== Mensagens ===== */
+.compact .os-window-body.msg { height: auto; overflow: hidden; }
+.compact .msg-header { min-height: 48px; padding: 8px 14px; font-size: 13px; }
+.compact .msg-avatar { width: 32px; height: 32px; font-size: 15px; }
+.compact .msg-list {
+  min-height: 0; padding: 12px 14px; gap: 10px;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+}
+.compact .msg-col { max-width: 84%; }
+.compact .msg-row.me .msg-bubble { max-width: 84%; }
+.compact .msg-name { font-size: 12px; }
+.compact .msg-bubble { font-size: 15px; line-height: 1.45; padding: 9px 12px; }
+.compact .msg-edited { font-size: 12px; }
+.compact .msg-system { font-size: 12px; text-align: center; }
+.compact .msg-typing { font-size: 13px; padding: 0 14px; }
+.compact .msg-typing.visible { height: 24px; }
+.compact .msg-footer {
+  flex: none; padding: 10px 12px; gap: 8px; max-height: 46%;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.compact .msg-input { font-size: 13px; }
+.compact .msg-choice { min-height: 46px; padding: 10px 14px; font-size: 15px; line-height: 1.3; }
+.compact .msg-choice:active { filter: brightness(1.2); }
+/* Deitado e com escolhas: as opções vão para uma coluna ao lado da conversa */
+@media (orientation: landscape) {
+  .compact .os-window-body.msg:has(.msg-footer.choosing) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 40%);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .compact .msg:has(.msg-footer.choosing) .msg-header { grid-column: 1; grid-row: 1; }
+  .compact .msg:has(.msg-footer.choosing) .msg-list { grid-column: 1; grid-row: 2; }
+  .compact .msg:has(.msg-footer.choosing) .msg-typing { grid-column: 1; grid-row: 3; }
+  .compact .msg-footer.choosing {
+    grid-column: 2; grid-row: 1 / -1; max-height: none; justify-content: center;
+    border-top: 0; border-left: 1px solid rgba(90, 216, 255, 0.15);
+  }
+}
+
+/* ===== Pistas ===== */
+.compact .ev-item { padding: 12px 4px; gap: 12px; }
+.compact .ev-item b { font-size: 15px; }
+.compact .ev-item small { font-size: 13px; }
+.compact .ev-n { width: 26px; height: 26px; font-size: 13px; }

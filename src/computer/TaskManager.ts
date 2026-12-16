@@ -102,7 +102,12 @@ export class TaskManager {
     this.killBtn.addEventListener('click', () => this.kill());
     actions.appendChild(this.killBtn);
 
-    b.append(this.summary, table, this.details, actions);
+    // A tabela fica numa caixa própria: no celular deitado ela rola sozinha
+    const scroll = document.createElement('div');
+    scroll.className = 'tm-scroll';
+    scroll.appendChild(table);
+
+    b.append(this.summary, scroll, this.details, actions);
   }
 
   private render(): void {
