@@ -205,7 +205,7 @@ html.touch .cb-hero { left: var(--sl); }
 /* Dica de controles: entre o direcional e os botões de ação */
 html.touch .cb-controls {
   bottom: var(--sb); flex-wrap: wrap; justify-content: center; white-space: normal; gap: 4px 12px;
-  width: max-content; max-width: calc(100vw - var(--sl) - var(--sr) - var(--u) * 6); border-radius: var(--r-md); padding: 8px 12px;
+  width: max-content; max-width: calc(100vw - var(--sl) - var(--sr) - var(--u) * 6.8); border-radius: var(--r-md); padding: 8px 12px;
 }
 html.touch .cb-controls .tp-chip { font-size: 10px; }
 /* Rádio do Grok: no alto, longe dos botões */

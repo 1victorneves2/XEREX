@@ -74,6 +74,11 @@ html.touch .cb {
 .tp-dodge { --c: #ff7ad9; --d: 0.96; --x: 1.72; --y: 1.72; }
 .tp-special { --c: #5ad8ff; --d: 1; --x: 0.6; --y: 2.14; }
 .tp-combo { --c: #46f08a; --d: 0.98; --x: 2.55; --y: 2.62; }
+/* Deitado: o Combo desce para a fileira de baixo (o alto da tela fica livre para a luta) */
+@media (orientation: landscape) {
+  .tp-actions { width: calc(var(--u) * 3.9); }
+  .tp-combo { --x: 3.38; --y: 0.56; }
+}
 
 /* Modo Insano: anel de energia; aceso quando dá para usar */
 .tp-special .tp-ring, .tp-combo .tp-ring {

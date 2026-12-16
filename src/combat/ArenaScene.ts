@@ -16,6 +16,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { box, emissiveMat, makeMat } from '../world/build';
+import { IS_TOUCH } from '../ui/touch/device';
 
 /** Limites da luta no eixo x. */
 export const ARENA_HALF_WIDTH = 11;
@@ -163,7 +164,9 @@ export class ArenaScene {
       if (this.shakeTime <= 0) this.shakePower = 0;
     }
     cam.position.set(target.x + sx, target.y + sy, target.z);
-    cam.setTarget(new Vector3(target.x * 0.85 + sx, 2.0 + sy, 0));
+    // Celular deitado: mira um pouco mais baixo, o chão sobe e os lutadores ficam acima dos botões
+    const lookY = IS_TOUCH && !this.narrow ? 1.4 : 2.0;
+    cam.setTarget(new Vector3(target.x * 0.85 + sx, lookY + sy, 0));
 
     // Núcleo gira e pulsa
     this.core.rotation.y += dt * 0.35;
