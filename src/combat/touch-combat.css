@@ -1,0 +1,120 @@
+/* ===== Controles de toque da luta (combat/TouchCombatPad.ts) — só com html.touch ===== */
+
+html.touch .cb {
+  /* Unidade dos botões: cresce com a tela, nunca abaixo de 48px */
+  --u: clamp(50px, 14.5vmin, 76px);
+  --sl: max(14px, env(safe-area-inset-left));
+  --sr: max(14px, env(safe-area-inset-right));
+  --st: max(8px, env(safe-area-inset-top));
+  --sb: max(12px, env(safe-area-inset-bottom));
+}
+
+.tp {
+  position: absolute; inset: 0; pointer-events: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s;
+}
+.tp.visible { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+.tp-move, .tp-btn { pointer-events: auto; touch-action: none; }
+
+/* Botão redondo de vidro com neon */
+.tp-btn {
+  --c: #bfeaff;
+  --d: 1;
+  position: absolute; width: calc(var(--d) * var(--u)); height: calc(var(--d) * var(--u));
+  display: grid; place-items: center; align-content: center; gap: 1px; border-radius: 50%;
+  color: color-mix(in srgb, var(--c) 75%, #fff);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 20%, rgba(12, 8, 30, 0.5)), rgba(5, 4, 16, 0.5) 72%);
+  border: 2px solid color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 30%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 20%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  transition: transform 0.08s, background-color 0.12s, box-shadow 0.12s, opacity 0.2s, filter 0.2s;
+}
+.tp-btn[hidden] { display: none; }
+.tp-btn svg { --i: 0.4; width: calc(var(--d) * var(--u) * var(--i)); height: calc(var(--d) * var(--u) * var(--i)); filter: drop-shadow(0 0 5px var(--c)); }
+.tp-btn small {
+  font: 700 max(8.5px, calc(var(--u) * 0.15))/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 55%, #fff); opacity: 0.9;
+}
+.tp-btn.on {
+  transform: scale(0.9);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 75%, #fff), color-mix(in srgb, var(--c) 45%, transparent) 75%);
+  color: #fff; box-shadow: 0 0 28px var(--c), inset 0 0 16px rgba(255, 255, 255, 0.45);
+}
+.tp-btn.on small { color: #fff; }
+/* Anel de energia / recarga */
+.tp-ring { position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; opacity: 0; }
+
+/* ---- Direcional (esquerda) ---- */
+.tp-move {
+  position: absolute; left: var(--sl); bottom: var(--sb);
+  width: calc(var(--u) * 2.55); height: calc(var(--u) * 1.95);
+}
+.tp-move::before {
+  content: ''; position: absolute; left: calc(var(--u) * 0.2); right: calc(var(--u) * 0.2); top: calc(var(--u) * 0.18); height: calc(var(--u) * 0.85);
+  border-radius: 999px; background: rgba(5, 4, 16, 0.32); border: 1px solid rgba(160, 210, 255, 0.14);
+}
+.tp-move .tp-btn { --d: 1.2; top: 0; }
+.tp-left { left: 0; }
+.tp-right { right: 0; }
+.tp-move .tp-down { --d: 0.86; top: auto; bottom: 0; left: 50%; margin-left: calc(var(--u) * -0.43); }
+.tp-move .tp-btn small { display: none; }
+.tp-move .tp-down small { display: none; }
+
+/* ---- Ações (direita): Ataque grande no canto e o resto em arco ---- */
+.tp-actions { position: absolute; right: var(--sr); bottom: var(--sb); width: calc(var(--u) * 3.1); height: calc(var(--u) * 3.1); pointer-events: none; }
+.tp-actions .tp-btn {
+  /* --x/--y: centro do botão a partir do canto inferior direito (em --u) */
+  right: calc((var(--x) - var(--d) / 2) * var(--u)); bottom: calc((var(--y) - var(--d) / 2) * var(--u));
+}
+.tp-attack { --c: #c38cff; --d: 1.32; --x: 0.66; --y: 0.66; }
+.tp-attack svg { --i: 0.42; }
+.tp-move svg { --i: 0.46; }
+.tp-jump { --c: #bfeaff; --d: 1.04; --x: 2.13; --y: 0.6; }
+.tp-dodge { --c: #ff7ad9; --d: 0.96; --x: 1.72; --y: 1.72; }
+.tp-special { --c: #5ad8ff; --d: 1; --x: 0.6; --y: 2.14; }
+.tp-combo { --c: #46f08a; --d: 0.98; --x: 2.55; --y: 2.62; }
+
+/* Modo Insano: anel de energia; aceso quando dá para usar */
+.tp-special .tp-ring, .tp-combo .tp-ring {
+  opacity: 1;
+  background: conic-gradient(var(--c) calc(var(--fill, 0) * 360deg), rgba(255, 255, 255, 0.08) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+.tp-special:not(.ready), .tp-combo:not(.ready) { opacity: 0.6; filter: saturate(0.55); }
+.tp-special.ready { box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 16px color-mix(in srgb, var(--c) 35%, transparent); }
+.tp-special.ready svg { color: #e8fbff; }
+/* Combo com o Grok: só acende (e pulsa) com a barra cheia */
+.tp-combo.ready { animation: tpPulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 26px var(--c), inset 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); }
+.tp-combo.ready.on { animation: none; }
+@keyframes tpPulse { from { scale: 1; } to { scale: 1.1; } }
+/* Esquiva recarregando: setor escuro que vai sumindo */
+.tp-dodge .tp-ring { inset: 0; opacity: 1; background: conic-gradient(rgba(3, 2, 10, 0.7) calc(var(--cd, 0) * 360deg), transparent 0); }
+.tp-dodge.cooling svg, .tp-dodge.cooling small { opacity: 0.55; }
+
+/* ---- Pausa (canto superior direito) ---- */
+button.tp-btn { appearance: none; -webkit-appearance: none; padding: 0; margin: 0; font: inherit; cursor: pointer; }
+.tp-pause {
+  --c: #bfeaff;
+  top: var(--st); right: var(--sr); width: 48px; height: 48px; border-radius: 14px;
+}
+.tp-pause small { display: none; }
+.tp-pause svg { width: 22px; height: 22px; }
+
+/* ---- Ícones pequenos nas dicas (pausa, cartão de título, rádio) ---- */
+.tp-chip {
+  --c: #bfeaff;
+  display: inline-grid; place-items: center; width: 1.9em; height: 1.9em; margin-right: 6px; vertical-align: middle;
+  border-radius: 50%; color: color-mix(in srgb, var(--c) 70%, #fff);
+  background: color-mix(in srgb, var(--c) 16%, rgba(5, 4, 16, 0.7)); border: 1.5px solid color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.tp-chip + .tp-chip { margin-left: -2px; }
+.tp-chip svg { width: 1.15em; height: 1.15em; }
+.tp-chip.tpc-attack { --c: #c38cff; }
+.tp-chip.tpc-dodge { --c: #ff7ad9; }
+.tp-chip.tpc-special { --c: #5ad8ff; }
+.tp-chip.tpc-combo { --c: #46f08a; }
+.tp-chip.tpc-move { width: 2.6em; border-radius: 999px; }
+.tp-chip.tpc-pause { border-radius: 6px; }

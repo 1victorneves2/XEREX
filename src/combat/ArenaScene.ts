@@ -6,6 +6,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Camera } from '@babylonjs/core/Cameras/camera';
 import { GlowLayer } from '@babylonjs/core/Layers/glowLayer';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -18,6 +19,12 @@ import { box, emissiveMat, makeMat } from '../world/build';
 
 /** Limites da luta no eixo x. */
 export const ARENA_HALF_WIDTH = 11;
+
+/** Distância da câmera ao plano da luta. */
+const CAM_DIST = 13;
+const CAM_FOV = 0.78;
+/** Meia largura mínima da luta na tela (celular em pé: a câmera abre na horizontal). */
+const MIN_HALF_VIEW = 7;
 
 /** Plataforma de uma via (dá para subir por baixo e pousar por cima). */
 export interface Platform {
@@ -47,6 +54,8 @@ export class ArenaScene {
   private shakeTime = 0;
   private shakePower = 0;
   private camX = 0;
+  /** Tela estreita (celular em pé): a câmera segura a largura em vez da altura. */
+  private narrow = false;
   private time = 0;
   private columns: { mesh: Mesh; tex: Texture; speed: number }[] = [];
   /** Distorção temporária do piso (glitch do Sherex). */
@@ -88,7 +97,7 @@ export class ArenaScene {
     // Câmera lateral, levemente de cima
     this.camera = new FreeCamera('arena_cam', new Vector3(0, 3.8, -13), scene);
     this.camera.setTarget(new Vector3(0, 2.3, 0));
-    this.camera.fov = 0.78;
+    this.camera.fov = CAM_FOV;
     this.camera.inputs.clear();
 
     this.floorGrid = this.buildFloor();
@@ -110,15 +119,42 @@ export class ArenaScene {
     this.shakeTime = Math.max(this.shakeTime, time);
   }
 
-  /** A câmera acompanha o centro da luta, sem sair dos limites. */
-  follow(x: number): void {
-    this.camX = Math.max(-3.2, Math.min(3.2, x * 0.4));
+  /**
+   * A câmera acompanha o centro da luta, sem sair dos limites.
+   * Em tela estreita ela segue mais o jogador (`focus`), que não pode sair de quadro.
+   */
+  follow(x: number, focus = x): void {
+    if (this.narrow) {
+      const lim = ARENA_HALF_WIDTH + 1 - MIN_HALF_VIEW;
+      this.camX = Math.max(-lim, Math.min(lim, focus * 0.7 + x * 0.3));
+    } else this.camX = Math.max(-3.2, Math.min(3.2, x * 0.4));
+  }
+
+  /**
+   * Enquadra a luta pela proporção da tela. No PC e no celular deitado nada muda
+   * (campo de visão vertical fixo); em pé, a largura visível fica fixa para os
+   * lutadores não saírem da tela.
+   */
+  private fitView(): void {
+    const engine = this.scene.getEngine();
+    const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
+    const halfWidth = Math.tan(CAM_FOV / 2) * aspect * CAM_DIST;
+    const cam = this.camera;
+    this.narrow = halfWidth < MIN_HALF_VIEW;
+    if (this.narrow) {
+      cam.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
+      cam.fov = 2 * Math.atan(MIN_HALF_VIEW / CAM_DIST);
+    } else {
+      cam.fovMode = Camera.FOVMODE_VERTICAL_FIXED;
+      cam.fov = CAM_FOV;
+    }
   }
 
   private tick(dt: number): void {
     this.time += dt;
+    this.fitView();
     const cam = this.camera;
-    const target = new Vector3(cam.position.x + (this.camX - cam.position.x) * Math.min(1, dt * 4), 3.8, -13);
+    const target = new Vector3(cam.position.x + (this.camX - cam.position.x) * Math.min(1, dt * 4), 3.8, -CAM_DIST);
     let sx = 0, sy = 0;
     if (this.shakeTime > 0) {
       this.shakeTime -= dt;

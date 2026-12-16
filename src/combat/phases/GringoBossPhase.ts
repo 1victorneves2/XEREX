@@ -3,6 +3,7 @@ import type { Fighter } from '../Fighter';
 import type { CombatController, Phase } from '../CombatController';
 import { Gringo, TokenCore } from '../../characters/Gringo';
 import { CombatSfx } from '../../ui/Sfx';
+import { byDevice } from '../controlHints';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const GROK = '#46f08a';
@@ -50,7 +51,7 @@ export class GringoBossPhase implements Phase {
     await sleep(2000);
     world.hud.say(world.player, 'Devolve os 28 GB!', 1.4);
     await sleep(1200);
-    world.hud.radio('Grok', GROK, 'Ele tá blindado com tokens! Bate quando eu marcar ele (mira verde) ou usa o G com a barra cheia.', 4.2);
+    world.hud.radio('Grok', GROK, byDevice('Ele tá blindado com tokens! Bate quando eu marcar ele (mira verde) ou usa o G com a barra cheia.', 'Ele tá blindado com tokens! Bate quando eu marcar ele (mira verde) ou usa o COMBO com a barra cheia.'), 4.2);
   }
 
   private tip(world: CombatController, id: string, text: string, sec = 3.4): void {
@@ -60,8 +61,8 @@ export class GringoBossPhase implements Phase {
   }
 
   private onGringoAttack(world: CombatController, kind: 'rain' | 'slam' | 'live'): void {
-    if (kind === 'rain') this.tip(world, 'rain', 'Chuva de tokens! Soca as fichas (J) ou esquiva (L).');
-    if (kind === 'slam') this.tip(world, 'slam', 'Onda de choque no chão! PULA (Espaço)!');
+    if (kind === 'rain') this.tip(world, 'rain', byDevice('Chuva de tokens! Soca as fichas (J) ou esquiva (L).', 'Chuva de tokens! Soca as fichas (ATAQUE) ou usa a ESQUIVA.'));
+    if (kind === 'slam') this.tip(world, 'slam', byDevice('Onda de choque no chão! PULA (Espaço)!', 'Onda de choque no chão! PULA!'));
     if (kind === 'live') this.tip(world, 'live', 'Ele entrou no MODO LIVE! Tá mais rápido, cuidado!');
   }
 
@@ -76,7 +77,7 @@ export class GringoBossPhase implements Phase {
         void this.exposeCore(world, this.run);
       }
     }
-    if (world.player.energy >= 100) this.tip(world, 'combo', 'Barra cheia! Aperta G que eu entro junto no golpe!');
+    if (world.player.energy >= 100) this.tip(world, 'combo', byDevice('Barra cheia! Aperta G que eu entro junto no golpe!', 'Barra cheia! Toca em COMBO que eu entro junto no golpe!'));
   }
 
   /** O núcleo desce do fundo da arena e vira alvo. */

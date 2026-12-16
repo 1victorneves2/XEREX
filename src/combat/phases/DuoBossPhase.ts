@@ -2,6 +2,7 @@ import type { Fighter } from '../Fighter';
 import type { CombatController, Phase } from '../CombatController';
 import { Craude } from '../../characters/Craude';
 import { Sherex } from '../../characters/Sherex';
+import { byDevice } from '../controlHints';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const GROK = '#46f08a';
@@ -42,7 +43,7 @@ export class DuoBossPhase implements Phase {
     await sleep(1200);
     world.hud.say(world.grok ?? world.player, 'Tô contigo! Eu marco os pontos fracos.', 1.8);
     await sleep(1500);
-    world.hud.radio('Grok', GROK, 'Quando eu marcar alguém (mira verde), bate forte! E com a barra cheia, aperta G.', 3.8);
+    world.hud.radio('Grok', GROK, byDevice('Quando eu marcar alguém (mira verde), bate forte! E com a barra cheia, aperta G.', 'Quando eu marcar alguém (mira verde), bate forte! E com a barra cheia, toca em COMBO.'), 3.8);
   }
 
   private place(): void {
@@ -80,9 +81,9 @@ export class DuoBossPhase implements Phase {
       this.tips.add(id);
       world.hud.radio('Grok', GROK, text, 3.6);
     };
-    if (world.time > 6 && world.player.energy >= 50) tip('special', 'Energia cheia! Aperta K pro Modo Insano.');
-    if (world.time > 14 && world.player.hp < 50) tip('dodge', 'Usa a esquiva (L): ela atravessa os golpes!');
-    if (world.time > 9) tip('bubbles', 'As mensagens do Craude quebram com um soco (J).');
+    if (world.time > 6 && world.player.energy >= 50) tip('special', byDevice('Energia cheia! Aperta K pro Modo Insano.', 'Energia cheia! Toca em INSANO pro Modo Insano.'));
+    if (world.time > 14 && world.player.hp < 50) tip('dodge', byDevice('Usa a esquiva (L): ela atravessa os golpes!', 'Usa a ESQUIVA: ela atravessa os golpes!'));
+    if (world.time > 9) tip('bubbles', byDevice('As mensagens do Craude quebram com um soco (J).', 'As mensagens do Craude quebram com um soco (ATAQUE).'));
 
     // Reação quando um dos dois cai
     if (!this.reacted) {

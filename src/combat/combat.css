@@ -144,3 +144,88 @@
 @keyframes cb-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cb-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .cb:not(.has-grok) .needs-grok { display: none; }
+
+/* ===== Telas pequenas (celular deitado, janelas estreitas) ===== */
+@media (max-height: 520px), (max-width: 760px) {
+  .cb { --top: max(8px, env(safe-area-inset-top)); }
+  .cb-hero { left: max(12px, env(safe-area-inset-left)); top: var(--top); gap: 8px; }
+  .cb-portrait { width: 40px; height: 40px; border-radius: 10px; font-size: 21px; }
+  .cb-hero-info { gap: 4px; }
+  .cb-hero-info > b { font-size: 12px; }
+  .cb-bar { width: clamp(130px, 26vw, 240px); height: 12px; }
+  .cb-energy { width: clamp(100px, 20vw, 190px); height: 7px; }
+  .cb-chip { font-size: 10px; padding: 2px 7px 2px 3px; }
+  .cb-enemies { right: max(12px, env(safe-area-inset-right)); top: var(--top); gap: 6px; }
+  .cb-enemy { gap: 3px; }
+  .cb-enemy b { font-size: 11px; }
+  .cb-enemy .cb-bar { width: clamp(120px, 22vw, 210px); }
+  .cb-phase {
+    top: var(--top); font-size: 9.5px; letter-spacing: 0.2em; padding: 6px 10px;
+    max-width: calc(100vw - 2 * (clamp(130px, 26vw, 240px) + 84px)); overflow: hidden; text-overflow: ellipsis;
+  }
+  .cb-say { font-size: 11px; padding: 4px 8px; }
+  .cb-dmg { font-size: 18px; }
+  .cb-dmg.heavy { font-size: 24px; }
+  .cb-comms { font-size: 12px; padding: 8px 14px; white-space: normal; text-align: center; width: max-content; max-width: min(92vw, 520px); }
+  .cb-controls { font-size: 11px; gap: 10px; }
+  .cb-card {
+    min-width: 0; width: min(520px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+    padding: 18px 20px;
+  }
+  .cb-card h2 { font-size: 26px; margin-bottom: 6px; }
+  .cb-card p { font-size: 13.5px; line-height: 1.45; margin: 6px 0; }
+  .cb-keys { font-size: 13px; gap: 6px; margin: 10px 0; }
+  .cb-actions { margin-top: 12px; }
+  .cb-btn { font-size: 13px; padding: 12px 16px; min-height: 48px; }
+  .cb-finale .count { font-size: 40px; }
+  .cb-finale .count b { font-size: 72px; }
+  .cb-finale .count small { font-size: 15px; letter-spacing: 0.3em; }
+}
+/* Deitado: lista da pausa em duas colunas para caber na altura */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cb-keys { grid-template-columns: 1fr 1fr; gap: 8px 18px; font-size: 12.5px; }
+}
+
+/* ===== Celular em pé: barras empilhadas no alto, arena no meio e controles embaixo ===== */
+@media (orientation: portrait) and (max-width: 1024px) {
+  .cb { --top: max(8px, env(safe-area-inset-top)); }
+  .cb-phase { top: var(--top); max-width: calc(100vw - 140px); overflow: hidden; text-overflow: ellipsis; }
+  .cb-hero { top: calc(var(--top) + 40px); }
+  .cb-hero .cb-bar { width: min(300px, calc(100vw - 92px)); }
+  .cb-energy { width: min(230px, calc(100vw - 140px)); }
+  .cb-enemies { top: calc(var(--top) + 106px); }
+  .cb-enemy .cb-bar { width: min(260px, 64vw); }
+  .cb-card h2 { font-size: 24px; }
+}
+
+/* ===== Celular (html.touch): o pad substitui as teclas ===== */
+html.touch .cb-skills { display: none; }
+html.touch .cb-enemies { right: calc(var(--sr) + 58px); }
+html.touch .cb-hero { left: var(--sl); }
+/* Dica de controles: entre o direcional e os botões de ação */
+html.touch .cb-controls {
+  bottom: var(--sb); flex-wrap: wrap; justify-content: center; white-space: normal; gap: 4px 12px;
+  width: max-content; max-width: calc(100vw - var(--sl) - var(--sr) - var(--u) * 6); border-radius: var(--r-md); padding: 8px 12px;
+}
+html.touch .cb-controls .tp-chip { font-size: 10px; }
+/* Rádio do Grok: no alto, longe dos botões */
+html.touch .cb-comms { bottom: auto; top: calc(var(--st) + 74px); }
+html.touch .cb-keys li { display: flex; align-items: center; }
+/* Celular/tablet deitado: barras proporcionais à largura, título da fase no meio */
+@media (orientation: landscape) {
+  html.touch .cb-bar { width: clamp(130px, 26vw, 300px); }
+  html.touch .cb-energy { width: clamp(100px, 20vw, 230px); }
+  html.touch .cb-enemy .cb-bar { width: clamp(120px, 22vw, 260px); }
+  html.touch .cb-phase { max-width: calc(100vw - 2 * (clamp(130px, 26vw, 300px) + 92px)); overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .cb-phase-name { display: none; }
+}
+@media (orientation: landscape) and (max-width: 1100px) and (min-height: 521px) {
+  html.touch .cb-phase { font-size: 11px; letter-spacing: 0.2em; }
+}
+@media (orientation: portrait) {
+  html.touch .cb-enemies { right: var(--sr); }
+  html.touch .cb-controls { bottom: calc(var(--sb) + var(--u) * 3.35); max-width: calc(100vw - 24px); }
+  html.touch .cb-comms { top: calc(var(--st) + 178px); }
+}

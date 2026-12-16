@@ -19,12 +19,14 @@ const BINDINGS: Record<string, CombatAction> = {
 };
 
 /**
- * Teclado da luta: estado "segurando" e "apertou neste quadro".
+ * Entrada da luta (teclado e botões de toque): estado "segurando" e "apertou neste quadro".
  * Os toques ficam guardados por alguns quadros (buffer), para o golpe
  * não se perder se o jogador apertar um pouco antes da hora.
  */
 export class CombatInput {
   private down = new Set<CombatAction>();
+  /** Ações seguradas pelos botões na tela (celular). */
+  private virtual = new Set<CombatAction>();
   private buffered = new Map<CombatAction, number>();
   private onKeyDown = (e: KeyboardEvent) => {
     const a = BINDINGS[e.code];
@@ -37,7 +39,10 @@ export class CombatInput {
     const a = BINDINGS[e.code];
     if (a) this.down.delete(a);
   };
-  private onBlur = () => this.down.clear();
+  private onBlur = () => {
+    this.down.clear();
+    this.virtual.clear();
+  };
   enabled = true;
 
   constructor() {
@@ -47,7 +52,23 @@ export class CombatInput {
   }
 
   held(a: CombatAction): boolean {
-    return this.enabled && this.down.has(a);
+    return this.enabled && (this.down.has(a) || this.virtual.has(a));
+  }
+
+  /** Botão virtual apertado (controles de toque): mesmo estado e buffer do teclado. */
+  press(a: CombatAction): void {
+    if (!this.down.has(a) && !this.virtual.has(a)) this.buffered.set(a, 0.15);
+    this.virtual.add(a);
+  }
+
+  /** Botão virtual solto. */
+  release(a: CombatAction): void {
+    this.virtual.delete(a);
+  }
+
+  /** Solta todos os botões virtuais (o pad sumiu ou a tela perdeu o foco). */
+  releaseAll(): void {
+    this.virtual.clear();
   }
 
   /** Consome um toque recente da ação (true uma única vez por toque). */
