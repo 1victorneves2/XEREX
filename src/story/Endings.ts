@@ -172,7 +172,7 @@ export class EndingScreen {
         ${actions.onRematch ? '<button type="button" class="end-btn" data-a="rematch">⚔ Revanche contra o Gringo</button>' : ''}
       </div>
       <p class="end-thanks">Obrigado por jogar SHEREX: A Conspiração dos 28 GB.</p>
-      <p class="end-social">Siga a Snowdrop no Instagram: <a href="https://www.instagram.com/snowdropio/" target="_blank" rel="noopener">@snowdropio</a></p>`;
+      <p class="end-social">Siga a Snowdrop no Instagram: <a href="https://www.instagram.com/snowdropio/" target="_blank" rel="noopener noreferrer">@snowdropio</a></p>`;
     this.root.appendChild(post);
     post.querySelector<HTMLButtonElement>('[data-a="again"]')!.addEventListener('click', actions.onPlayAgain);
     post.querySelector<HTMLButtonElement>('[data-a="rematch"]')?.addEventListener('click', () => actions.onRematch?.());
