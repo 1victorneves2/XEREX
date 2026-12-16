@@ -212,7 +212,9 @@ export class Desktop {
   // ---------- Estado visual ----------
 
   private paintHints(): void {
-    for (const [id, el] of this.icons) el.classList.toggle('hint', this.deps.hints.has(`app:${id}`));
+    // Com a janela do app já aberta, o ícone não pisca: a dica continua dentro da janela.
+    const open: Record<string, unknown> = { taskmanager: this.taskManager, explorer: this.explorer, messenger: this.messenger };
+    for (const [id, el] of this.icons) el.classList.toggle('hint', this.deps.hints.has(`app:${id}`) && !open[id]);
   }
 
   private paintBadges(): void {
@@ -241,7 +243,10 @@ export class Desktop {
       onKillXerex: () => this.onKillXerex(),
       onKillOther: (name) =>
         this.messageBox('Gerenciador de Tarefas', `${name} não é o problema. Algo bem maior está consumindo a memória.`),
-      onClose: () => (this.taskManager = null),
+      onClose: () => {
+        this.taskManager = null;
+        this.paintHints();
+      },
     });
     if (!this.deps.story.has('xerexFound')) this.taskManager.element.classList.add('hint-xerex');
   }
@@ -252,7 +257,10 @@ export class Desktop {
     this.deps.story.set('explorerOpened');
     this.explorer = new FileExplorer(this.area, this.deps.story, this.deps.hints, {
       onOpenFile: (file) => this.hooks.onOpenFile(file),
-      onClose: () => (this.explorer = null),
+      onClose: () => {
+        this.explorer = null;
+        this.paintHints();
+      },
     });
   }
 
@@ -268,6 +276,7 @@ export class Desktop {
     this.deps.hints.remove('app:messenger');
     this.messenger = new Messenger(this.area, this.deps.chat, () => {
       this.messenger = null;
+      this.paintHints();
       this.paintBadges();
     });
     this.paintBadges();
