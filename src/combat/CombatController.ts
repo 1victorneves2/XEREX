@@ -48,6 +48,8 @@ export interface CombatStats {
   retries: number;
   /** Fases vencidas. */
   phasesWon: number;
+  /** Fases jogadas nesta luta (a Revanche começa direto no Gringo). */
+  phasesTotal: number;
 }
 
 /**
@@ -66,6 +68,7 @@ export class CombatController implements CombatWorld {
   private totalTime = 0;
   private retries = 0;
   private phasesWon = 0;
+  private startIndex = 0;
   private stopTime = 0;
   private enemyTurn = 0;
   private paused = false;
@@ -217,7 +220,7 @@ export class CombatController implements CombatWorld {
   /** Começa direto numa fase (atalho de teste ?arena=gringo). */
   skipTo(index: number): void {
     this.phaseIndex = Math.max(0, Math.min(this.phases.length - 1, index));
-    this.phasesWon = this.phaseIndex;
+    this.startIndex = this.phaseIndex;
     this.phase = this.phases[this.phaseIndex] ?? null;
   }
 
@@ -372,7 +375,7 @@ export class CombatController implements CombatWorld {
   }
 
   get stats(): CombatStats {
-    return { time: this.totalTime, retries: this.retries, phasesWon: this.phasesWon + (this.ended && this.player.alive ? 1 : 0) };
+    return { time: this.totalTime, retries: this.retries, phasesWon: this.phasesWon + (this.ended && this.player.alive ? 1 : 0), phasesTotal: this.phases.length - this.startIndex };
   }
 
   /** Há um final da história conectado (fora do modo treino). */

@@ -186,7 +186,7 @@ export class EndingScreen {
       <ul class="end-stats">
         <li><b>${min}:${sec}</b><span>de luta</span></li>
         <li><b>${s.retries}</b><span>${s.retries === 1 ? 'tentativa extra' : 'tentativas extras'}</span></li>
-        <li><b>${s.phasesWon}/2</b><span>fases vencidas</span></li>
+        <li><b>${s.phasesWon}/${s.phasesTotal}</b><span>fases vencidas</span></li>
         <li><b>${kind === 'justica' ? '28 GB' : '0 GB'}</b><span>recuperados</span></li>
       </ul>`;
   }
