@@ -1,7 +1,8 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { ARENA_HALF_WIDTH } from './ArenaScene';
 import { overlap, type Box, type Hit } from './HitboxSystem';
 import type { CombatWorld } from './types';
@@ -100,6 +101,15 @@ export abstract class Fighter {
   gravity = 34;
   /** Lutadores "chefes" contam para a vitória; clones não. */
   essential = true;
+  /** Inimigos não miram nem acertam (o Grok, aliado de suporte). */
+  targetable = true;
+  /** Não é empurrado nem atordoado (o núcleo). */
+  immovable = false;
+  /** Chefes: golpes leves não interrompem (só os pesados). */
+  superArmor = false;
+  /** Marcado pela Análise de Fraqueza do Grok: recebe mais dano enquanto > 0. */
+  vulnerable = 0;
+  private marker: import('@babylonjs/core/Meshes/mesh').Mesh | null = null;
   /** Quando true, atravessa a plataforma para baixo. */
   dropping = false;
   move: Move | null = null;
@@ -174,6 +184,14 @@ export abstract class Fighter {
     this.stateTime += dt;
     this.anim += dt;
     this.invuln = Math.max(0, this.invuln - dt);
+    if (this.vulnerable > 0) {
+      this.vulnerable -= dt;
+      if (this.marker) {
+        this.marker.setEnabled(this.vulnerable > 0 && this.alive);
+        this.marker.rotation.z += dt * 4;
+        this.marker.position.set(this.x, this.y + this.height + 0.5 + Math.sin(this.anim * 6) * 0.05, 0);
+      }
+    }
 
     if (this.state !== 'dead') this.think(dt, world);
 
@@ -232,7 +250,7 @@ export abstract class Fighter {
   /** Recebe um golpe. Retorna false se estava invulnerável. */
   takeHit(hit: Hit, world: CombatWorld): boolean {
     if (!this.alive || this.invuln > 0) return false;
-    const damage = Math.max(1, Math.round(hit.damage * this.damageScale));
+    const damage = Math.max(1, Math.round(hit.damage * this.damageScale * (this.vulnerable > 0 ? 1.6 : 1)));
     this.hp = Math.max(0, this.hp - damage);
     this.flashTime = 0.1;
     world.effects.hit(this, damage, hit.heavy ?? false);
@@ -243,7 +261,7 @@ export abstract class Fighter {
       this.die(world, hit);
       return true;
     }
-    const armored = this.state === 'attack' && this.move?.armor;
+    const armored = this.immovable || (this.superArmor && !hit.heavy) || (this.state === 'attack' && this.move?.armor);
     if (!armored) {
       this.vx = hit.knockX;
       this.vy = Math.max(this.vy, hit.knockY);
@@ -268,10 +286,40 @@ export abstract class Fighter {
     world.effects.ko(this);
   }
 
+  /** Análise de Fraqueza: marca o lutador (mira verde) e ele recebe mais dano. */
+  markVulnerable(seconds: number): void {
+    this.vulnerable = Math.max(this.vulnerable, seconds);
+    if (!this.marker) {
+      const m = MeshBuilder.CreateTorus(`${this.name}_mark`, { diameter: 0.7, thickness: 0.06, tessellation: 6 }, this.scene);
+      const mat = new StandardMaterial(`${this.name}_mark_mat`, this.scene);
+      mat.emissiveColor = new Color3(0.27, 0.94, 0.54);
+      mat.disableLighting = true;
+      m.material = mat;
+      m.isPickable = false;
+      m.rotation.x = Math.PI / 2;
+      this.marker = m;
+    }
+    this.marker.setEnabled(true);
+    this.onMarked();
+  }
+
+  protected onMarked(): void {}
+
+  /** Interrompe o golpe atual (mesmo com super armor). */
+  interrupt(stun: number): void {
+    if (!this.alive || this.immovable) return;
+    this.hurtStun = stun;
+    this.vx = -this.facing * 3;
+    this.setState('hurt');
+    this.flashTime = 0.15;
+  }
+
   /** Revive com vida cheia (tentar de novo). */
   reset(x: number): void {
     this.hp = this.maxHp;
     this.invuln = 0;
+    this.vulnerable = 0;
+    this.marker?.setEnabled(false);
     this.damageScale = 1;
     this.setState('idle');
     this.move = null;
@@ -280,6 +328,11 @@ export abstract class Fighter {
   }
 
   private physics(dt: number, world: CombatWorld): void {
+    if (this.immovable) {
+      this.vx = this.vy = 0;
+      this.sync();
+      return;
+    }
     const prevY = this.y;
     // Integração pela média da velocidade: o pulo tem a mesma altura em qualquer FPS
     const vy0 = this.vy;
@@ -395,6 +448,7 @@ export abstract class Fighter {
   }
 
   dispose(): void {
+    this.marker?.dispose(false, true);
     this.rig.root.dispose(false, true);
   }
 }

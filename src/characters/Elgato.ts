@@ -16,6 +16,8 @@ const DODGE_TIME = 0.3;
 const DODGE_SPEED = 15;
 const DODGE_COOLDOWN = 0.65;
 const SPECIAL_COOLDOWN = 3;
+/** O combo com o Grok (G) gasta a barra inteira. */
+export const COMBO_COST = 100;
 
 /** Lutador principal, controlado pelo jogador. */
 export class Elgato extends Fighter {
@@ -149,7 +151,28 @@ export class Elgato extends Fighter {
         p.legL = 0.5; p.legR = -0.4;
       },
     };
-    return { jab1: jab('jab1', false), jab2: jab('jab2', true), kick, air, insane, insaneFinal: finale };
+    const grokCombo: Move = {
+      id: 'grokCombo',
+      duration: 0.7,
+      active: [0.22, 0.36],
+      hitbox: { dx: 1, dy: 0.3, w: 1.8, h: 1.7 },
+      damage: 18,
+      knockX: 13,
+      knockY: 9,
+      stun: 0.8,
+      heavy: true,
+      armor: true,
+      lunge: 6,
+      onStart: () => Sfx.special(),
+      pose: (p, k) => {
+        const wind = k < 0.3;
+        p.lean = wind ? -0.3 : 0.5;
+        p.armR = wind ? 0.8 : -2.8; p.reachR = wind ? 1 : 1.4; p.spreadR = 0;
+        p.armL = wind ? 0.8 : -2.8; p.reachR = 1.4; p.spreadL = 0;
+        p.legL = 0.7; p.legR = -0.6;
+      },
+    };
+    return { jab1: jab('jab1', false), jab2: jab('jab2', true), kick, air, insane, insaneFinal: finale, grokCombo };
   }
 
   protected think(dt: number, world: CombatWorld): void {
@@ -190,6 +213,17 @@ export class Elgato extends Fighter {
         this.specialCooldown = SPECIAL_COOLDOWN;
         this.startMove(this.moves.insane);
         world.hud.announce('MODO INSANO', 'special');
+        return;
+      }
+      world.hud.flashMeter();
+    }
+
+    if (ready && input.pressed('combo')) {
+      if (this.energy >= COMBO_COST && world.comboWithAlly()) {
+        this.energy = 0;
+        this.invuln = 0.75;
+        this.startMove(this.moves.grokCombo);
+        world.hud.announce('COMBO GROK!', 'special');
         return;
       }
       world.hud.flashMeter();

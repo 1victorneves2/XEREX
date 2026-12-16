@@ -3,6 +3,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Fighter } from './Fighter';
+import { CombatSfx as Sfx } from '../ui/Sfx';
 
 /** O que o HUD precisa ler do jogador. */
 export interface HeroStatus {
@@ -12,6 +13,8 @@ export interface HeroStatus {
   specialCost: number;
   specialReady: boolean;
   dodgeCooldown: number;
+  /** Combo com o Grok disponível (null = Grok fora da luta). */
+  comboReady: boolean | null;
 }
 
 interface Floater {
@@ -52,6 +55,7 @@ export class CombatHUD {
   private energyEl!: HTMLElement;
   private specialChip!: HTMLElement;
   private dodgeChip!: HTMLElement;
+  private comboChip: HTMLElement | null = null;
   private announceEl: HTMLDivElement;
   private phaseEl: HTMLDivElement;
   private controlsEl: HTMLDivElement;
@@ -76,6 +80,7 @@ export class CombatHUD {
         <span><kbd>J</kbd> ataque</span>
         <span><kbd>K</kbd> Modo Insano</span>
         <span><kbd>L</kbd> esquiva</span>
+        <span class="needs-grok"><kbd>G</kbd> combo Grok</span>
         <span><kbd>Esc</kbd> pausa</span>
       </div>
       <div class="cb-overlay"></div>`;
@@ -107,6 +112,7 @@ export class CombatHUD {
         <div class="cb-skills">
           <span class="cb-chip special"><kbd>K</kbd> Modo Insano</span>
           <span class="cb-chip dodge"><kbd>L</kbd> Esquiva</span>
+          ${h.comboReady === null ? '' : '<span class="cb-chip combo"><kbd>G</kbd> Combo Grok</span>'}
         </div>
       </div>`;
     this.heroBar = this.makeBar(f, this.heroBox);
@@ -114,6 +120,8 @@ export class CombatHUD {
     this.energyFill = this.energyEl.querySelector('.fill')!;
     this.specialChip = this.heroBox.querySelector('.special')!;
     this.dodgeChip = this.heroBox.querySelector('.dodge')!;
+    this.comboChip = this.heroBox.querySelector('.combo');
+    this.root.classList.toggle('has-grok', h.comboReady !== null);
   }
 
   setEnemies(list: Fighter[]): void {
@@ -205,6 +213,7 @@ export class CombatHUD {
           <li><kbd>J</kbd> ataque (3 golpes seguidos)</li>
           <li><kbd>K</kbd> Modo Insano (gasta energia)</li>
           <li><kbd>L</kbd> esquiva (atravessa golpes)</li>
+          ${this.root.classList.contains('has-grok') ? '<li><kbd>G</kbd> combo com o Grok (energia cheia)</li>' : ''}
         </ul>
         <div class="cb-actions">
           <button type="button" class="cb-btn primary" data-a="resume">Continuar</button>
@@ -217,6 +226,29 @@ export class CombatHUD {
   }
 
   /** Tela de resultado com botões. */
+  /** Clarão branco e contador "28 GB RECUPERADOS". */
+  finale(total: number, onDone: () => void): void {
+    const el = document.createElement('div');
+    el.className = 'cb-finale';
+    el.innerHTML = `<div class="flash"></div><div class="count"><b>0</b> GB<small>RECUPERADOS</small></div>`;
+    this.root.appendChild(el);
+    const num = el.querySelector('b')!;
+    Sfx.victory();
+    const start = performance.now() + 700;
+    const step = () => {
+      const k = Math.min(1, Math.max(0, (performance.now() - start) / 1600));
+      num.textContent = String(Math.round(total * (1 - Math.pow(1 - k, 2))));
+      if (k < 1) requestAnimationFrame(step);
+      else
+        setTimeout(() => {
+          el.classList.add('leaving');
+          setTimeout(() => el.remove(), 600);
+          onDone();
+        }, 1300);
+    };
+    requestAnimationFrame(step);
+  }
+
   showResult(kind: 'win' | 'lose', title: string, text: string, actions: { label: string; primary?: boolean; run: () => void }[]): void {
     this.overlay.innerHTML = `
       <div class="cb-card ${kind}">
@@ -258,6 +290,8 @@ export class CombatHUD {
       this.energyEl.classList.toggle('ready', hero.energy >= hero.specialCost);
       this.specialChip.classList.toggle('ready', hero.specialReady);
       this.dodgeChip.classList.toggle('cooling', hero.dodgeCooldown > 0);
+      this.comboChip?.classList.toggle('ready', !!hero.comboReady);
+      this.energyEl.classList.toggle('full', !!hero.comboReady);
     }
 
     // Projeta números e falas da cena 3D para a tela

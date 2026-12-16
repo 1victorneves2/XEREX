@@ -19,6 +19,7 @@ import { CombatTransition } from '../story/CombatTransition';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CombatController } from '../combat/CombatController';
 import { DuoBossPhase } from '../combat/phases/DuoBossPhase';
+import { GringoBossPhase } from '../combat/phases/GringoBossPhase';
 
 type GameMode = 'explore' | 'computer' | 'transition' | 'cutscene';
 
@@ -109,7 +110,7 @@ export class Game {
 
     this.bus.on('arena:enter', () => this.startArena());
 
-    // Atalho de teste: ?arena abre direto a luta; ?arena=treino abre sem inimigos
+    // Atalho de teste: ?arena abre direto a luta; ?arena=treino abre sem inimigos; ?arena=gringo vai direto ao chefe
     const arena = new URLSearchParams(location.search).get('arena');
     if (arena !== null) {
       this.mode = 'cutscene';
@@ -121,7 +122,8 @@ export class Game {
   /** Troca o quarto pela arena digital e começa a luta. */
   private startArena(): void {
     if (this.combat) return;
-    const sandbox = new URLSearchParams(location.search).get('arena') === 'treino';
+    const arenaParam = new URLSearchParams(location.search).get('arena');
+    const sandbox = arenaParam === 'treino';
     this.mode = 'cutscene';
     this.player.releasePointerLock();
     this.player.setEnabled(false);
@@ -129,9 +131,10 @@ export class Game {
     this.hud.setVisible(false);
     this.combat = new CombatController(this.engine, this.uiRoot, {
       sandbox,
-      phase: sandbox ? undefined : new DuoBossPhase(),
+      phases: sandbox ? [] : [new DuoBossPhase(), new GringoBossPhase()],
       onRestartCampaign: () => location.assign(location.pathname),
     });
+    if (arenaParam === 'gringo') this.combat.skipTo(1);
     this.engine.getRenderingCanvas()?.focus();
     void this.combat.begin();
   }

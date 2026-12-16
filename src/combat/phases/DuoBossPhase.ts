@@ -8,7 +8,8 @@ const GROK = '#46f08a';
 
 /**
  * Fase 1 da batalha: Elgato contra Craude e Xerex ao mesmo tempo.
- * Os dois se revezam nos ataques; o Grok fala pelo rádio (vira aliado ativo no Marco 7).
+ * Os dois se revezam nos ataques; o Grok luta junto (suporte) e dá dicas pelo rádio.
+ * Ao vencer, a luta segue direto para a Fase 2 (Gringo).
  */
 export class DuoBossPhase implements Phase {
   readonly title = 'FASE 1 — CRAUDE & XEREX';
@@ -39,7 +40,9 @@ export class DuoBossPhase implements Phase {
     await sleep(1700);
     world.hud.say(world.player, 'Cadê o núcleo?', 1.4);
     await sleep(1200);
-    world.hud.radio('Grok', GROK, 'Eu seguro o portal! Derruba os dois e o núcleo fica exposto.');
+    world.hud.say(world.grok ?? world.player, 'Tô contigo! Eu marco os pontos fracos.', 1.8);
+    await sleep(1500);
+    world.hud.radio('Grok', GROK, 'Quando eu marcar alguém (mira verde), bate forte! E com a barra cheia, aperta G.', 3.8);
   }
 
   private place(): void {
@@ -102,15 +105,14 @@ export class DuoBossPhase implements Phase {
   }
 
   onVictory(world: CombatController): void {
-    world.hud.radio('Grok', GROK, 'Isso, Elgato! ... Espera. Tem alguma coisa vindo do núcleo.', 5);
-    world.showResult(
-      'win',
-      'FASE 1 VENCIDA',
-      'Craude e Xerex caíram. Mas o Gringo absorveu a energia que sobrou dos 28 GB e está chegando… O chefe final chega no próximo marco.',
-      [
-        { label: '↻ Lutar de novo', primary: true, run: () => world.retry() },
-        { label: 'Voltar ao início', run: () => world.restartCampaign() },
-      ],
-    );
+    void this.toPhase2(world);
+  }
+
+  /** Pequena cena entre as fases e segue para o Gringo. */
+  private async toPhase2(world: CombatController): Promise<void> {
+    world.hud.announce('FASE 1 VENCIDA', 'fight');
+    world.hud.radio('Grok', GROK, 'Isso, Elgato! ... Espera. Tem alguma coisa vindo do núcleo.', 3.2);
+    await sleep(2600);
+    await world.advance();
   }
 }
